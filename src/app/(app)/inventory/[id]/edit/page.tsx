@@ -1,17 +1,19 @@
 import { ItemForm } from "@/components/inventory/item-form";
-import { mockInventory } from "@/lib/data";
+import { mockInventory, mockSharedInventory } from "@/lib/data";
 import type { InventoryItem } from "@/lib/types";
 import type { Metadata } from 'next';
 
 export async function generateStaticParams() {
-  return mockInventory.map(item => ({
+  const allItems = [...mockInventory, ...mockSharedInventory];
+  return allItems.map(item => ({
     id: item.id,
   }));
 }
 
 async function getItem(id: string): Promise<InventoryItem | undefined> {
+  const allItems = [...mockInventory, ...mockSharedInventory];
   // In a real app, you would fetch this from your API/database
-  return mockInventory.find(item => item.id === id);
+  return allItems.find(item => item.id === id);
 }
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {

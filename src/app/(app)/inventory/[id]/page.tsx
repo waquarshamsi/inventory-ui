@@ -32,20 +32,22 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { mockInventory } from '@/lib/data'
+import { mockInventory, mockSharedInventory } from '@/lib/data'
 import type { InventoryItem } from '@/lib/types'
 import { ShareDialog } from '@/components/inventory/share-dialog'
 
 export async function generateStaticParams() {
-  return mockInventory.map(item => ({
+  const allItems = [...mockInventory, ...mockSharedInventory];
+  return allItems.map(item => ({
     id: item.id,
   }));
 }
 
 async function getItem(id: string): Promise<InventoryItem | undefined> {
+  const allItems = [...mockInventory, ...mockSharedInventory];
   // In a real app, you would fetch this from your API/database
   // TODO: Backend should ensure that amounts are converted using forex rates based on the requested currency.
-  return mockInventory.find(item => item.id === id)
+  return allItems.find(item => item.id === id)
 }
 
 export default async function ItemDetailPage({ params }: { params: { id: string } }) {
