@@ -59,12 +59,12 @@ export function ItemTable({ items }: ItemTableProps) {
             </TableCell>
             <TableCell className="font-medium">
               <Link href={`/inventory/${item.id}`} className="hover:underline">{item.name}</Link>
-              <div className="text-sm text-muted-foreground md:hidden">${item.price.toFixed(2)}</div>
+              <div className="text-sm text-muted-foreground md:hidden">₹{item.price.toFixed(2)}</div>
             </TableCell>
             <TableCell>
               <Badge variant={getStatusVariant(item.status)}>{item.status}</Badge>
             </TableCell>
-            <TableCell className="hidden md:table-cell">${item.price.toFixed(2)}</TableCell>
+            <TableCell className="hidden md:table-cell">₹{item.price.toFixed(2)}</TableCell>
             <TableCell className="hidden md:table-cell">{item.quantity}</TableCell>
             <TableCell className="hidden md:table-cell">{new Date(item.purchaseDate).toLocaleDateString()}</TableCell>
             <TableCell>

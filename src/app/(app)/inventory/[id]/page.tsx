@@ -36,6 +36,7 @@ import type { InventoryItem } from '@/lib/types'
 
 async function getItem(id: string): Promise<InventoryItem | undefined> {
   // In a real app, you would fetch this from your API/database
+  // TODO: Backend should ensure that amounts are converted using forex rates based on the requested currency.
   return mockInventory.find(item => item.id === id)
 }
 
@@ -98,7 +99,7 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
                   </TableRow>
                   <TableRow>
                     <TableHead>Price</TableHead>
-                    <TableCell>${item.price.toFixed(2)}</TableCell>
+                    <TableCell>₹{item.price.toFixed(2)}</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableHead>Quantity</TableHead>

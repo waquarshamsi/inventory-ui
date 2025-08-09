@@ -66,7 +66,7 @@ export function ItemCard({ item }: ItemCardProps) {
       </CardContent>
       <CardFooter className="p-4 pt-0 text-xs text-muted-foreground flex justify-between">
         <span>Qty: {item.quantity}</span>
-        <span>${item.price.toFixed(2)}</span>
+        <span>₹{item.price.toFixed(2)}</span>
       </CardFooter>
     </Card>
   );

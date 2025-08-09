@@ -20,12 +20,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CategoryPieChart } from "@/components/dashboard/category-pie-chart";
+import { StatusDistributionChart } from "@/components/dashboard/status-distribution-chart";
 
 export const metadata: Metadata = {
   title: "Dashboard - Personal Inventory Keeper",
 };
 
+// TODO: Backend should ensure that amounts are converted using forex rates based on the requested currency.
 function getDashboardStats() {
     const totalValue = mockInventory.reduce((acc, item) => acc + item.price * item.quantity, 0);
     const totalItems = mockInventory.reduce((acc, item) => acc + item.quantity, 0);
@@ -93,10 +95,10 @@ export default function DashboardPage() {
             <CardTitle className="text-sm font-medium">
               Total Inventory Value
             </CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <span className="text-muted-foreground">₹</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalValue.toFixed(2)}</div>
+            <div className="text-2xl font-bold">₹{totalValue.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">
               Based on purchase price of all items
             </p>
@@ -124,7 +126,7 @@ export default function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold truncate">{costliestItem.name}</div>
             <p className="text-xs text-muted-foreground">
-              at ${costliestItem.price.toFixed(2)}
+              at ₹{costliestItem.price.toFixed(2)}
             </p>
           </CardContent>
         </Card>
@@ -154,24 +156,45 @@ export default function DashboardPage() {
         </Card>
         
         <Card>
+          <CardHeader>
+              <CardTitle>Item Locations</CardTitle>
+              <CardDescription>Count of items stored in different locations.</CardDescription>
+          </CardHeader>
+          <CardContent>
+              <div className="space-y-4">
+              {Object.entries(locationCounts).map(([location, count]) => (
+                  <div key={location} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                          <MapPin className="h-5 w-5 text-muted-foreground" />
+                          <span className="font-medium">{location}</span>
+                      </div>
+                      <Badge variant="secondary">{count} {count > 1 ? 'items' : 'item'}</Badge>
+                  </div>
+              ))}
+              </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
             <CardHeader>
-                <CardTitle>Item Locations</CardTitle>
-                <CardDescription>Count of items stored in different locations.</CardDescription>
+                <CardTitle>Category Distribution</CardTitle>
+                <CardDescription>Number of items per category.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="space-y-4">
-                {Object.entries(locationCounts).map(([location, count]) => (
-                    <div key={location} className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <MapPin className="h-5 w-5 text-muted-foreground" />
-                            <span className="font-medium">{location}</span>
-                        </div>
-                        <Badge variant="secondary">{count} {count > 1 ? 'items' : 'item'}</Badge>
-                    </div>
-                ))}
-                </div>
+                <CategoryPieChart />
             </CardContent>
         </Card>
+
+        <Card className="xl:col-span-2">
+            <CardHeader>
+                <CardTitle>Status Distribution</CardTitle>
+                <CardDescription>How many items are in each status.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <StatusDistributionChart />
+            </CardContent>
+        </Card>
+
 
         <Card className="xl:col-span-3">
             <CardHeader>
