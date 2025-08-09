@@ -6,10 +6,11 @@ import {
   Box,
   Home,
   LineChart,
-  Package2,
+  Moon,
   PanelLeft,
   Search,
-  Users,
+  Sun,
+  Laptop,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -29,12 +30,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/use-auth";
-import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { useTheme } from "next-themes";
 
 const mockNotifications = [
     { id: 1, title: 'Upcoming Expiry', description: "Your 'Milk' is expiring in 3 days.", time: '5m ago' },
@@ -48,7 +53,8 @@ export function Header() {
   const pathname = usePathname();
   const { logout } = useAuth();
   const router = useRouter();
-  const { toast } = useToast();
+  const { setTheme } = useTheme()
+
 
   const handleLogout = () => {
     logout();
@@ -78,7 +84,7 @@ export function Header() {
             </Link>
             <Link
               href="/inventory"
-              className={`flex items-center gap-4 px-2.5 ${pathname === '/inventory' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`flex items-center gap-4 px-2.5 ${pathname.startsWith('/inventory') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
             >
               <Home className="h-5 w-5" />
               Inventory
@@ -89,6 +95,13 @@ export function Header() {
             >
               <LineChart className="h-5 w-5" />
               Dashboard
+            </Link>
+             <Link
+              href="/settings"
+              className={`flex items-center gap-4 px-2.5 ${pathname === '/settings' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              <LineChart className="h-5 w-5" />
+              Settings
             </Link>
           </nav>
         </SheetContent>
@@ -105,10 +118,10 @@ export function Header() {
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 {index === breadcrumbPath.length - 1 ? (
-                   <BreadcrumbPage className="capitalize">{item}</BreadcrumbPage>
+                   <BreadcrumbPage className="capitalize">{item.split('-').join(' ')}</BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink asChild>
-                    <Link href={`/${breadcrumbPath.slice(0, index + 1).join('/')}`} className="capitalize">{item}</Link>
+                    <Link href={`/${breadcrumbPath.slice(0, index + 1).join('/')}`} className="capitalize">{item.split('-').join(' ')}</Link>
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>
@@ -173,8 +186,33 @@ export function Header() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Settings</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings">Settings</Link>
+          </DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+              <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+              <span className="ml-2">Toggle Theme</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onClick={() => setTheme("light")}>
+                  <Sun className="mr-2 h-4 w-4" />
+                  <span>Light</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTheme("dark")}>
+                  <Moon className="mr-2 h-4 w-4" />
+                  <span>Dark</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTheme("system")}>
+                  <Laptop className="mr-2 h-4 w-4" />
+                  <span>System</span>
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuPortal>
+          </DropdownMenuSub>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
         </DropdownMenuContent>
