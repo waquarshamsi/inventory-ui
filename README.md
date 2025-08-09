@@ -65,3 +65,23 @@ After building, you can serve the contents of the `out` directory with any stati
     ```
 
 Your application will be available at the local address provided by the `serve` command.
+
+## Future Features
+
+Here are some of the features planned for future releases:
+
+- **Smart Reorder Alerts with AI:** Predict when a product will run low based on historical usage patterns and automatically remind or suggest reorder dates.
+- **Voice-Activated Inventory Management:** Integrate with voice assistants (Google Assistant, Alexa) to add, remove, or query inventory items hands-free.
+- **Image Recognition for Item Auto-Tagging:** Upload a photo and use AI-based image recognition to automatically categorize and tag inventory items while adding an item.
+- **Environmental Impact Insights:** Provide carbon footprint or sustainability scores for products and suggest greener alternatives.
+- **Gamification & Achievements:** Reward users with badges or points for regular inventory updates, decluttering, or sustainable management.
+- **Auto-Import from E-commerce Receipts:** Automatically parse emails or upload digital receipts to add new items to inventory without manual entry.
+- **Inventory History & Audit Trail:** Maintain a detailed log of all changes, including who changed what and when — great for accountability.
+- **Advanced Search with Natural Language Queries:** Search your inventory using natural language like “Show me all blue items bought last month” or “Find expired products.”
+- **Inventory Valuation with Depreciation Tracking:** Automatically calculate the current value of items factoring in depreciation over time (useful for electronics or vehicles).
+- **Bulk Import/Export with Templates:** Support CSV/Excel import-export with customizable templates for easier mass data handling.
+- **Offline Mode with Sync:** Work offline and sync changes once you’re back online — great for warehouses or locations with poor connectivity.
+- **Integration with Calendar & To-Do Apps:** Sync maintenance schedules, reorder reminders, or expiration dates with Google Calendar or task managers like Todoist.
+- **Customizable Inventory Dashboards:** Drag-and-drop widgets to create personalized dashboards showing stats, charts, or alerts relevant to your needs.
+- **AI-Powered Inventory Insights & Reports:** Generate smart insights like “Top 5 most used items” or “Items unused for over 6 months” with actionable recommendations.
+- **Support for Multiple Measurement Units & Conversions:** Handle quantities in different units (kg, liters, pieces) and convert seamlessly.
