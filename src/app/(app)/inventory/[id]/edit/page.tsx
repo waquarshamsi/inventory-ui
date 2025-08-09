@@ -5,8 +5,8 @@ import type { Metadata } from 'next';
 
 export async function generateStaticParams() {
   const allItems = [...mockInventory, ...mockSharedInventory];
-  return allItems.map(item => ({
-    id: item.id,
+  return allItems.map((item) => ({
+    id: item.id.toString(),
   }));
 }
 
