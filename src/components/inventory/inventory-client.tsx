@@ -10,7 +10,9 @@ import { List, Grid, PlusCircle, ListFilter, FileDown } from 'lucide-react';
 import type { InventoryItem } from '@/lib/types';
 import { ItemCard } from './item-card';
 import { ItemTable } from './item-table';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationEllipsis, PaginationNext } from '@/components/ui/pagination';
+
 
 interface InventoryClientProps {
   initialItems: InventoryItem[];
@@ -19,6 +21,8 @@ interface InventoryClientProps {
 const uniqueCategories = (items: InventoryItem[]) => [...new Set(items.map(item => item.category))];
 const uniqueStatuses = (items: InventoryItem[]) => [...new Set(items.map(item => item.status))];
 
+const ITEMS_PER_PAGE_GRID = 8;
+const ITEMS_PER_PAGE_LIST = 10;
 
 export function InventoryClient({ initialItems }: InventoryClientProps) {
   const [items, setItems] = useState<InventoryItem[]>(initialItems);
@@ -26,6 +30,7 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilters, setStatusFilters] = useState<Set<string>>(new Set());
   const [categoryFilters, setCategoryFilters] = useState<Set<string>>(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
 
   const categories = useMemo(() => uniqueCategories(initialItems), [initialItems]);
   const statuses = useMemo(() => uniqueStatuses(initialItems), [initialItems]);
@@ -42,6 +47,21 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
     });
   }, [items, searchTerm, statusFilters, categoryFilters]);
 
+  const itemsPerPage = view === 'grid' ? ITEMS_PER_PAGE_GRID : ITEMS_PER_PAGE_LIST;
+  const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+
+  const paginatedItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    return filteredItems.slice(startIndex, endIndex);
+  }, [filteredItems, currentPage, itemsPerPage]);
+
+  const handlePageChange = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
   const toggleFilter = (type: 'status' | 'category', value: string) => {
     const updater = type === 'status' ? setStatusFilters : setCategoryFilters;
     updater(prev => {
@@ -53,6 +73,7 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
       }
       return newSet;
     });
+    setCurrentPage(1); // Reset to first page on filter change
   };
 
   return (
@@ -83,7 +104,10 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
             <Input 
               placeholder="Search by name, description, or tag..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1); // Reset to first page on search
+              }}
               className="max-w-sm"
             />
             <DropdownMenu>
@@ -111,7 +135,10 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Tabs value={view} onValueChange={(v) => setView(v as 'grid' | 'list')} className="ml-auto">
+            <Tabs value={view} onValueChange={(v) => {
+              setView(v as 'grid' | 'list');
+              setCurrentPage(1); // Reset to first page on view change
+            }} className="ml-auto">
               <TabsList>
                 <TabsTrigger value="grid"><Grid className="h-4 w-4" /></TabsTrigger>
                 <TabsTrigger value="list"><List className="h-4 w-4" /></TabsTrigger>
@@ -120,21 +147,44 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
            </div>
         </CardHeader>
         <CardContent>
-          {view === 'grid' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredItems.map(item => <ItemCard key={item.id} item={item} />)}
-            </div>
+          {paginatedItems.length > 0 ? (
+            view === 'grid' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {paginatedItems.map(item => <ItemCard key={item.id} item={item} />)}
+              </div>
+            ) : (
+              <ItemTable items={paginatedItems} />
+            )
           ) : (
-            <ItemTable items={filteredItems} />
-          )}
-
-          {filteredItems.length === 0 && (
             <div className="text-center py-16 text-muted-foreground">
               <h3 className="text-lg font-semibold">No items found</h3>
               <p className="text-sm mt-1">Try adjusting your search or filters.</p>
             </div>
           )}
         </CardContent>
+        {totalPages > 1 && (
+            <CardFooter>
+                 <Pagination>
+                    <PaginationContent>
+                        <PaginationItem>
+                            <PaginationPrevious href="#" onClick={(e) => { e.preventDefault(); handlePageChange(currentPage - 1); }} aria-disabled={currentPage === 1} />
+                        </PaginationItem>
+                        
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                             <PaginationItem key={page}>
+                                <PaginationLink href="#" onClick={(e) => { e.preventDefault(); handlePageChange(page); }} isActive={currentPage === page}>
+                                    {page}
+                                </PaginationLink>
+                            </PaginationItem>
+                        ))}
+
+                        <PaginationItem>
+                            <PaginationNext href="#" onClick={(e) => { e.preventDefault(); handlePageChange(currentPage + 1); }} aria-disabled={currentPage === totalPages} />
+                        </PaginationItem>
+                    </PaginationContent>
+                </Pagination>
+            </CardFooter>
+        )}
       </Card>
     </div>
   );
