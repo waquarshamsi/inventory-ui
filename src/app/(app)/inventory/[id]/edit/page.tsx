@@ -3,6 +3,12 @@ import { mockInventory } from "@/lib/data";
 import type { InventoryItem } from "@/lib/types";
 import type { Metadata } from 'next';
 
+export async function generateStaticParams() {
+  return mockInventory.map(item => ({
+    id: item.id,
+  }));
+}
+
 async function getItem(id: string): Promise<InventoryItem | undefined> {
   // In a real app, you would fetch this from your API/database
   return mockInventory.find(item => item.id === id);
