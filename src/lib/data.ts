@@ -14,7 +14,7 @@ export const mockInventory: InventoryItem[] = [
     isGift: false,
     status: 'In Use',
     tags: ['work', 'apple', 'laptop'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=2000&auto=format&fit=crop',
   },
   {
     id: '2',
@@ -30,7 +30,7 @@ export const mockInventory: InventoryItem[] = [
     isGift: false,
     status: 'In Use',
     tags: ['audio', 'travel'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=2070&auto=format&fit=crop',
   },
   {
     id: '3',
@@ -45,7 +45,7 @@ export const mockInventory: InventoryItem[] = [
     isGift: true,
     status: 'In Use',
     tags: ['personal', 'gift'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1621464798349-75245a8570b5?q=80&w=2070&auto=format&fit=crop',
   },
   {
     id: '4',
@@ -60,7 +60,7 @@ export const mockInventory: InventoryItem[] = [
     isGift: false,
     status: 'In Use',
     tags: ['fitness', 'sports'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ab?q=80&w=2070&auto=format&fit=crop',
   },
   {
     id: '5',
@@ -75,7 +75,7 @@ export const mockInventory: InventoryItem[] = [
     isGift: false,
     status: 'Out of Order',
     tags: ['old', 'phone'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1580910051074-3eb694886505?q=80&w=1965&auto=format&fit=crop',
   },
   {
     id: '6',
@@ -90,7 +90,7 @@ export const mockInventory: InventoryItem[] = [
     isGift: false,
     status: 'In Use',
     tags: ['cooking', 'hobby'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=1887&auto=format&fit=crop',
   },
   {
     id: '7',
@@ -105,7 +105,7 @@ export const mockInventory: InventoryItem[] = [
     isGift: false,
     status: 'Donated',
     tags: ['clothing', 'winter'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1515428771794-2741049c5236?q=80&w=1887&auto=format&fit=crop',
   },
     {
     id: '8',
@@ -120,6 +120,6 @@ export const mockInventory: InventoryItem[] = [
     isGift: false,
     status: 'Sold',
     tags: ['photography', 'vintage'],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://images.unsplash.com/photo-1519699047748-695057a2426c?q=80&w=2070&auto=format&fit=crop',
   },
 ];

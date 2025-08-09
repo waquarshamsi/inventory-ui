@@ -37,7 +37,7 @@ export function ItemCard({ item }: ItemCardProps) {
             width={400} 
             height={300} 
             className="w-full h-48 object-cover"
-            data-ai-hint="inventory item"
+            data-ai-hint={`${item.category.toLowerCase()} ${item.name.split(' ')[0].toLowerCase()}`}
           />
         </Link>
         <div className="absolute top-2 right-2">

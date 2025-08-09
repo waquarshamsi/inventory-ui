@@ -170,7 +170,7 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
                 height="300"
                 src={item.imageUrl}
                 width="300"
-                data-ai-hint="inventory item"
+                data-ai-hint={`${item.category.toLowerCase()} ${item.name.split(' ')[0].toLowerCase()}`}
               />
             </CardContent>
           </Card>

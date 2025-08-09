@@ -54,7 +54,7 @@ export function ItemTable({ items }: ItemTableProps) {
                 height="64"
                 src={item.imageUrl}
                 width="64"
-                data-ai-hint="inventory item"
+                data-ai-hint={`${item.category.toLowerCase()} ${item.name.split(' ')[0].toLowerCase()}`}
               />
             </TableCell>
             <TableCell className="font-medium">

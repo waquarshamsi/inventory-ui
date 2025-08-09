@@ -34,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import Image from "next/image";
 
 export function Header() {
   const pathname = usePathname();
@@ -139,11 +140,13 @@ export function Header() {
             size="icon"
             className="overflow-hidden rounded-full"
           >
-            <img
-              src="https://placehold.co/36x36.png"
+            <Image
+              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=2070&auto=format&fit=crop"
               width={36}
               height={36}
               alt="Avatar"
+              className="object-cover"
+              data-ai-hint="man avatar"
             />
           </Button>
         </DropdownMenuTrigger>
