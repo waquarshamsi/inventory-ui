@@ -29,6 +29,16 @@ export default async function EditItemPage({ params }: { params: { id: string } 
   if (!item) {
     return <div>Item not found</div>;
   }
+  
+  // Prevent editing of shared items
+  if ('sharedBy' in item) {
+    return (
+      <div className="flex flex-col items-center justify-center text-center gap-4 p-4">
+        <h1 className="text-2xl font-bold">Cannot Edit Shared Item</h1>
+        <p>You do not have permission to edit an item that was shared with you.</p>
+      </div>
+    );
+  }
 
   return <ItemForm initialData={item} />;
 }

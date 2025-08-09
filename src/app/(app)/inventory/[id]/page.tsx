@@ -65,6 +65,8 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
     )
   }
 
+  const isSharedItem = 'sharedBy' in item;
+
   return (
     <div className="mx-auto grid max-w-6xl flex-1 auto-rows-max gap-4">
       <div className="flex items-center gap-4">
@@ -81,15 +83,19 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
           {item.status}
         </Badge>
         <div className="hidden items-center gap-2 md:ml-auto md:flex">
-          <ShareDialog item={item}>
-            <Button variant="outline">
-              <Share2 className="mr-2 h-4 w-4" />
-              Share
-            </Button>
-          </ShareDialog>
-          <Link href={`/inventory/${item.id}/edit`}>
-            <Button>Edit</Button>
-          </Link>
+          {!isSharedItem && (
+            <>
+              <ShareDialog item={item}>
+                <Button variant="outline">
+                  <Share2 className="mr-2 h-4 w-4" />
+                  Share
+                </Button>
+              </ShareDialog>
+              <Link href={`/inventory/${item.id}/edit`}>
+                <Button>Edit</Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-[1fr_250px] lg:grid-cols-3 lg:gap-8">
@@ -204,20 +210,22 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
               />
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Danger Zone</CardTitle>
-              <CardDescription>
-                Permanently delete this item and all associated data.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button size="sm" variant="destructive" className="w-full">
-                <Trash2 className="h-4 w-4 mr-2" />
-                Delete Item
-              </Button>
-            </CardContent>
-          </Card>
+          {!isSharedItem && (
+            <Card>
+                <CardHeader>
+                <CardTitle>Danger Zone</CardTitle>
+                <CardDescription>
+                    Permanently delete this item and all associated data.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                <Button size="sm" variant="destructive" className="w-full">
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete Item
+                </Button>
+                </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

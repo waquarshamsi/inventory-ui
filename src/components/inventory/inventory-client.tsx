@@ -4,9 +4,9 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { List, Grid, PlusCircle, ListFilter, FileDown } from 'lucide-react';
+import { List, Grid, PlusCircle, ListFilter, FileDown, ArrowDown, ArrowUp } from 'lucide-react';
 import type { InventoryItem } from '@/lib/types';
 import { ItemCard } from './item-card';
 import { ItemTable } from './item-table';
@@ -24,6 +24,9 @@ const uniqueStatuses = (items: InventoryItem[]) => [...new Set(items.map(item =>
 const ITEMS_PER_PAGE_GRID = 8;
 const ITEMS_PER_PAGE_LIST = 10;
 
+type SortKey = 'name' | 'purchaseDate' | 'expiryDate' | 'price';
+type SortOrder = 'asc' | 'desc';
+
 export function InventoryClient({ initialItems }: InventoryClientProps) {
   const [items, setItems] = useState<InventoryItem[]>(initialItems);
   const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -31,12 +34,14 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
   const [statusFilters, setStatusFilters] = useState<Set<string>>(new Set());
   const [categoryFilters, setCategoryFilters] = useState<Set<string>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortKey, setSortKey] = useState<SortKey>('purchaseDate');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
   const categories = useMemo(() => uniqueCategories(initialItems), [initialItems]);
   const statuses = useMemo(() => uniqueStatuses(initialItems), [initialItems]);
 
-  const filteredItems = useMemo(() => {
-    return items.filter(item => {
+  const sortedAndFilteredItems = useMemo(() => {
+    let filtered = items.filter(item => {
       const searchMatch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           item.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -45,16 +50,46 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
       
       return searchMatch && statusMatch && categoryMatch;
     });
-  }, [items, searchTerm, statusFilters, categoryFilters]);
+
+    const sorted = [...filtered].sort((a, b) => {
+        const aVal = a[sortKey];
+        const bVal = b[sortKey];
+
+        // Handle date strings
+        if (sortKey === 'purchaseDate' || sortKey === 'expiryDate') {
+            const dateA = aVal ? new Date(aVal as string).getTime() : 0;
+            const dateB = bVal ? new Date(bVal as string).getTime() : 0;
+            if (sortOrder === 'asc') return dateA - dateB;
+            return dateB - dateA;
+        }
+
+        // Handle strings
+        if (typeof aVal === 'string' && typeof bVal === 'string') {
+            if (sortOrder === 'asc') return aVal.localeCompare(bVal);
+            return bVal.localeCompare(aVal);
+        }
+
+        // Handle numbers
+        if (typeof aVal === 'number' && typeof bVal === 'number') {
+            if (sortOrder === 'asc') return aVal - bVal;
+            return bVal - aVal;
+        }
+
+        return 0;
+    });
+
+    return sorted;
+  }, [items, searchTerm, statusFilters, categoryFilters, sortKey, sortOrder]);
+
 
   const itemsPerPage = view === 'grid' ? ITEMS_PER_PAGE_GRID : ITEMS_PER_PAGE_LIST;
-  const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+  const totalPages = Math.ceil(sortedAndFilteredItems.length / itemsPerPage);
 
   const paginatedItems = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
-    return filteredItems.slice(startIndex, endIndex);
-  }, [filteredItems, currentPage, itemsPerPage]);
+    return sortedAndFilteredItems.slice(startIndex, endIndex);
+  }, [sortedAndFilteredItems, currentPage, itemsPerPage]);
 
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
@@ -79,7 +114,7 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h1 className="text-2xl font-bold tracking-tight">Your Inventory ({filteredItems.length})</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Your Inventory ({sortedAndFilteredItems.length})</h1>
         <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="h-8 gap-1">
               <FileDown className="h-3.5 w-3.5" />
@@ -100,7 +135,7 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
       
       <Card>
         <CardHeader>
-           <div className="flex items-center gap-2">
+           <div className="flex items-center gap-2 flex-wrap">
             <Input 
               placeholder="Search by name, description, or tag..."
               value={searchTerm}
@@ -110,31 +145,58 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
               }}
               className="max-w-sm"
             />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 gap-1 text-sm">
-                  <ListFilter className="h-3.5 w-3.5" />
-                  <span className="sr-only sm:not-sr-only">Filter</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {statuses.map(status => (
-                  <DropdownMenuCheckboxItem key={status} checked={statusFilters.has(status)} onCheckedChange={() => toggleFilter('status', status)}>
-                    {status}
-                  </DropdownMenuCheckboxItem>
-                ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {categories.map(category => (
-                  <DropdownMenuCheckboxItem key={category} checked={categoryFilters.has(category)} onCheckedChange={() => toggleFilter('category', category)}>
-                    {category}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex gap-2">
+                <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-9 gap-1 text-sm">
+                    <ListFilter className="h-3.5 w-3.5" />
+                    <span className="sr-only sm:not-sr-only">Filter</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {statuses.map(status => (
+                    <DropdownMenuCheckboxItem key={status} checked={statusFilters.has(status)} onCheckedChange={() => toggleFilter('status', status)}>
+                        {status}
+                    </DropdownMenuCheckboxItem>
+                    ))}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {categories.map(category => (
+                    <DropdownMenuCheckboxItem key={category} checked={categoryFilters.has(category)} onCheckedChange={() => toggleFilter('category', category)}>
+                        {category}
+                    </DropdownMenuCheckboxItem>
+                    ))}
+                </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                     <Button variant="outline" size="sm" className="h-9 gap-1 text-sm">
+                        {sortOrder === 'asc' ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />}
+                        <span className="sr-only sm:not-sr-only">Sort</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup value={sortKey} onValueChange={(val) => setSortKey(val as SortKey)}>
+                        <DropdownMenuRadioItem value="name">Name</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="purchaseDate">Purchase Date</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="expiryDate">Expiry Date</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="price">Price</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                    <DropdownMenuSeparator />
+                     <DropdownMenuLabel>Order</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup value={sortOrder} onValueChange={(val) => setSortOrder(val as SortOrder)}>
+                        <DropdownMenuRadioItem value="asc">Ascending</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="desc">Descending</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
             <Tabs value={view} onValueChange={(v) => {
               setView(v as 'grid' | 'list');
               setCurrentPage(1); // Reset to first page on view change
