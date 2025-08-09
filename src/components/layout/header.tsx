@@ -36,6 +36,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 
+const mockNotifications = [
+    { id: 1, title: 'Upcoming Expiry', description: "Your 'Milk' is expiring in 3 days.", time: '5m ago' },
+    { id: 2, title: 'Warranty Ending', description: 'Warranty for MacBook Pro ends next month.', time: '1h ago' },
+    { id: 3, title: 'New Item Added', description: 'You added "Leather Wallet" to your inventory.', time: 'yesterday' },
+    { id: 4, title: 'Item Sold', description: 'You marked "Vintage Camera" as sold.', time: '2 days ago' },
+    { id: 5, title: 'Low Stock', description: 'You are running low on "Coffee Beans".', time: '1w ago' },
+]
+
 export function Header() {
   const pathname = usePathname();
   const { logout } = useAuth();
@@ -45,14 +53,6 @@ export function Header() {
   const handleLogout = () => {
     logout();
     router.push("/login");
-  };
-
-  const handleTestNotification = () => {
-    toast({
-      title: "Upcoming Expiry",
-      description: "Your 'Milk' is expiring in 3 days. Time to restock!",
-      variant: "default",
-    });
   };
 
   // Create a user-friendly breadcrumb path
@@ -124,15 +124,35 @@ export function Header() {
           className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
         />
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="rounded-full"
-        onClick={handleTestNotification}
-      >
-        <Bell className="h-5 w-5" />
-        <span className="sr-only">Toggle notifications</span>
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+            >
+                <Bell className="h-5 w-5" />
+                <span className="sr-only">Toggle notifications</span>
+            </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-[350px]">
+            <DropdownMenuLabel>Recent Notifications</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {mockNotifications.map(notification => (
+                <DropdownMenuItem key={notification.id} className="flex-col items-start gap-1">
+                    <div className="w-full flex justify-between items-center">
+                        <p className="font-semibold">{notification.title}</p>
+                        <p className="text-xs text-muted-foreground">{notification.time}</p>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{notification.description}</p>
+                </DropdownMenuItem>
+            ))}
+             <DropdownMenuSeparator />
+             <DropdownMenuItem className="justify-center text-sm text-muted-foreground cursor-pointer">
+                View all notifications
+             </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

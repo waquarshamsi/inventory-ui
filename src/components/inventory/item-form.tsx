@@ -226,7 +226,7 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                         <SelectContent>
                                             <SelectItem value="In Use">In Use</SelectItem>
                                             <SelectItem value="Sold">Sold</SelectItem>
-                                            <SelectItem value="Donated">Donated</emblem>
+                                            <SelectItem value="Donated">Donated</SelectItem>
                                             <SelectItem value="Discarded">Discarded</SelectItem>
                                             <SelectItem value="Out of Order">Out of Order</SelectItem>
                                         </SelectContent>
