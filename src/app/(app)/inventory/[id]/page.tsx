@@ -12,6 +12,7 @@ import {
   MapPin,
   Clock,
   Trash2,
+  Share2,
 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -33,6 +34,7 @@ import {
 } from '@/components/ui/table'
 import { mockInventory } from '@/lib/data'
 import type { InventoryItem } from '@/lib/types'
+import { ShareDialog } from '@/components/inventory/share-dialog'
 
 async function getItem(id: string): Promise<InventoryItem | undefined> {
   // In a real app, you would fetch this from your API/database
@@ -71,7 +73,12 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
           {item.status}
         </Badge>
         <div className="hidden items-center gap-2 md:ml-auto md:flex">
-          <Button variant="outline">Discard</Button>
+          <ShareDialog item={item}>
+            <Button variant="outline">
+              <Share2 className="mr-2 h-4 w-4" />
+              Share
+            </Button>
+          </ShareDialog>
           <Link href={`/inventory/${item.id}/edit`}>
             <Button>Edit</Button>
           </Link>
@@ -158,6 +165,20 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
                 </div>
             </CardContent>
           </Card>
+            {item.sharedWith && item.sharedWith.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Shared With</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex flex-wrap gap-2">
+                            {item.sharedWith.map(email => (
+                                <Badge key={email} variant="outline">{email}</Badge>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
         </div>
         <div className="grid auto-rows-max items-start gap-4 lg:gap-8">
           <Card className="overflow-hidden">

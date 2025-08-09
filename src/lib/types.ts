@@ -18,7 +18,13 @@ export interface InventoryItem {
   tags: string[];
   imageUrl: string;
   location?: string;
+  sharedWith?: string[]; // New: list of emails item is shared with
 }
+
+export interface SharedInventoryItem extends InventoryItem {
+    sharedBy: string; // Email of the user who shared the item
+}
+
 
 export interface NavItem {
   title: string;

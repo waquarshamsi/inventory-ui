@@ -11,6 +11,7 @@ import {
   Search,
   Sun,
   Laptop,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -95,6 +96,13 @@ export function Header() {
             >
               <LineChart className="h-5 w-5" />
               Dashboard
+            </Link>
+             <Link
+              href="/shared"
+              className={`flex items-center gap-4 px-2.5 ${pathname === '/shared' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              <Users className="h-5 w-5" />
+              Shared With Me
             </Link>
              <Link
               href="/settings"

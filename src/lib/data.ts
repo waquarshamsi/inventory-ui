@@ -1,4 +1,4 @@
-import type { InventoryItem } from './types';
+import type { InventoryItem, SharedInventoryItem } from './types';
 
 export const mockInventory: InventoryItem[] = [
   {
@@ -16,6 +16,7 @@ export const mockInventory: InventoryItem[] = [
     tags: ['work', 'apple', 'laptop'],
     imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=2000&auto=format&fit=crop',
     location: 'Home Office',
+    sharedWith: ['jane.smith@example.com'],
   },
   {
     id: '2',
@@ -130,4 +131,41 @@ export const mockInventory: InventoryItem[] = [
     imageUrl: 'https://images.unsplash.com/photo-1519699047748-695057a2426c?q=80&w=2070&auto=format&fit=crop',
     location: 'Storage',
   },
+];
+
+export const mockSharedInventory: SharedInventoryItem[] = [
+    {
+        id: '9',
+        name: 'Electric Drill',
+        description: 'A powerful electric drill for DIY projects.',
+        quantity: 1,
+        price: 95.50,
+        category: 'Tools',
+        purchaseDate: '2022-07-19',
+        warrantyDetails: '1-year warranty',
+        ownerInformation: 'Mark Johnson',
+        isGift: false,
+        status: 'In Use',
+        tags: ['tools', 'diy', 'home'],
+        imageUrl: 'https://images.unsplash.com/photo-1517702814239-a7966460c5c3?q=80&w=2070&auto=format&fit=crop',
+        location: 'Garage',
+        sharedBy: 'mark.j@example.com'
+    },
+    {
+        id: '10',
+        name: 'Camping Tent',
+        description: '4-person tent for weekend camping trips.',
+        quantity: 1,
+        price: 220.0,
+        category: 'Hobbies',
+        purchaseDate: '2023-04-05',
+        warrantyDetails: 'Lifetime warranty',
+        ownerInformation: 'Susan Lee',
+        isGift: true,
+        status: 'In Use',
+        tags: ['outdoors', 'camping', 'adventure'],
+        imageUrl: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?q=80&w=2070&auto=format&fit=crop',
+        location: 'Storage',
+        sharedBy: 'susan.lee@example.com'
+    }
 ];
