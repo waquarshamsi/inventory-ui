@@ -17,6 +17,7 @@ export interface InventoryItem {
   status: ItemStatus;
   tags: string[];
   imageUrl: string;
+  location?: string;
 }
 
 export interface NavItem {
