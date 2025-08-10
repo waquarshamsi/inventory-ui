@@ -86,8 +86,8 @@ export function ItemForm({ initialData }: ItemFormProps) {
         description: initialData?.description || "",
         quantity: initialData?.quantity || 1,
         price: initialData?.price || 0,
-        category: initialData?.category || "",
-        subCategory: initialData?.subCategory || "",
+        category: initialData?.category.toLowerCase() || "",
+        subCategory: initialData?.subCategory?.toLowerCase() || "",
         purchaseDate: initialData?.purchaseDate ? new Date(initialData.purchaseDate) : new Date(),
         expiryDate: initialData?.expiryDate ? new Date(initialData.expiryDate) : undefined,
         warrantyExpiryDate: initialData?.warrantyExpiryDate ? new Date(initialData.warrantyExpiryDate) : undefined,
@@ -106,16 +106,16 @@ export function ItemForm({ initialData }: ItemFormProps) {
         if (category) {
             const fetchedSubCategories = await fetchSubCategories(category);
             setSubCategories(fetchedSubCategories.map(sc => ({ value: sc.toLowerCase(), label: sc })));
-            // Optionally set a default subcategory if none is selected
-            if (!form.getValues('subCategory') && fetchedSubCategories.length > 0) {
-                 form.setValue('subCategory', fetchedSubCategories[0].toLowerCase());
-            }
+            // Clear sub-category if category changes and current sub-category is not in the new list
+            form.setValue('subCategory', '');
         } else {
             setSubCategories([]);
             form.setValue('subCategory', '');
         }
     }
-    loadSubCategories(selectedCategory);
+    if (selectedCategory) {
+      loadSubCategories(selectedCategory);
+    }
   }, [selectedCategory, form]);
 
   const currentTags = form.watch('tags');
@@ -150,7 +150,7 @@ export function ItemForm({ initialData }: ItemFormProps) {
     router.push(`/inventory`);
   }
   
-  const availableTags = topTags.filter(tag => !currentTags.includes(tag));
+  const availableTags = topTags.filter(tag => !currentTags.includes(tag) && tag.toLowerCase().includes(tagInput.toLowerCase()));
 
   return (
     <Form {...form}>
@@ -355,16 +355,22 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                                 </Badge>
                                             ))}
                                         </div>
-                                        <Popover open={tagSuggestionsOpen} onOpenChange={setTagSuggestionsOpen}>
+                                        <Popover open={tagSuggestionsOpen && tagInput.length > 0} onOpenChange={setTagSuggestionsOpen}>
                                             <PopoverTrigger asChild>
                                                 <div className="relative">
                                                     <FormControl>
                                                         <Input 
                                                             placeholder="Add tags..." 
                                                             value={tagInput}
-                                                            onChange={(e) => setTagInput(e.target.value)}
+                                                            onChange={(e) => {
+                                                                setTagInput(e.target.value);
+                                                                if (!tagSuggestionsOpen) {
+                                                                    setTagSuggestionsOpen(true);
+                                                                }
+                                                            }}
                                                             onKeyDown={handleAddTag}
                                                             onFocus={() => setTagSuggestionsOpen(true)}
+                                                            onBlur={() => setTagSuggestionsOpen(false)}
                                                         />
                                                     </FormControl>
                                                 </div>
@@ -379,6 +385,7 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                                         type="button"
                                                         variant="outline"
                                                         size="sm"
+                                                        onMouseDown={(e) => e.preventDefault()}
                                                         onClick={() => {
                                                             addTag(tag);
                                                             setTagInput('');

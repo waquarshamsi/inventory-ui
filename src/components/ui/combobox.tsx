@@ -67,8 +67,8 @@ export function Combobox({ options, value, onChange, placeholder, createLabel }:
                   key={option.value}
                   value={option.label}
                   onSelect={(currentLabel) => {
-                    const selectedOption = options.find(o => o.label.toLowerCase() === currentLabel.toLowerCase());
-                    onChange(selectedOption ? selectedOption.value : "")
+                    const selectedValue = options.find(o => o.label.toLowerCase() === currentLabel.toLowerCase())?.value;
+                    onChange(selectedValue || "")
                     setSearch("")
                     setOpen(false)
                   }}
