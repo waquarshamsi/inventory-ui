@@ -320,3 +320,25 @@ export const mockSharedInventory: SharedInventoryItem[] = [
         sharedBy: 'susan.lee@example.com'
     }
 ];
+
+// Mock API call to fetch categories
+export async function fetchCategories(): Promise<string[]> {
+  // In a real app, this would be an API call.
+  // For now, we derive it from the mock data.
+  const allCategories = mockInventory.map(item => item.category);
+  return [...new Set(allCategories)]; // Return unique categories
+}
+
+// Mock API call to fetch top 5 most frequent tags
+export async function fetchTopTags(): Promise<string[]> {
+    const allTags = mockInventory.flatMap(item => item.tags);
+    const tagFrequencies = allTags.reduce((acc, tag) => {
+        acc[tag] = (acc[tag] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(tagFrequencies)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 5)
+        .map(([tag]) => tag);
+}

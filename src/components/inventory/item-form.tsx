@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -24,24 +25,27 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { CalendarIcon, ChevronLeft } from "lucide-react";
+import { CalendarIcon, ChevronLeft, X } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
+import { fetchCategories, fetchTopTags } from "@/lib/data";
+import { Combobox } from "@/components/ui/combobox";
+import { Badge } from "@/components/ui/badge";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   description: z.string().optional(),
   quantity: z.coerce.number().int().positive({ message: "Quantity must be a positive number." }),
   price: z.coerce.number().positive({ message: "Price must be a positive number." }),
-  category: z.string().min(1, { message: "Please select a category." }),
+  category: z.string().min(1, { message: "Please select or create a category." }),
   purchaseDate: z.date({ required_error: "Purchase date is required." }),
   expiryDate: z.date().optional(),
   warrantyExpiryDate: z.date().optional(),
   ownerInformation: z.string().min(2, { message: "Owner info must be at least 2 characters." }),
   isGift: z.boolean().default(false),
   status: z.enum(['In Use', 'Discarded', 'Sold', 'Donated', 'Out of Order']),
-  tags: z.string().optional(),
+  tags: z.array(z.string()).default([]),
   imageUrl: z.any().optional(),
   location: z.string().optional(),
 });
@@ -54,6 +58,21 @@ export function ItemForm({ initialData }: ItemFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const isEditing = !!initialData;
+  
+  const [categories, setCategories] = useState<{ value: string; label: string }[]>([]);
+  const [topTags, setTopTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
+
+  useEffect(() => {
+    async function loadData() {
+        const fetchedCategories = await fetchCategories();
+        setCategories(fetchedCategories.map(c => ({ value: c.toLowerCase(), label: c })));
+        const fetchedTopTags = await fetchTopTags();
+        setTopTags(fetchedTopTags);
+    }
+    loadData();
+  }, []);
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -69,10 +88,28 @@ export function ItemForm({ initialData }: ItemFormProps) {
         ownerInformation: initialData?.ownerInformation || "",
         isGift: initialData?.isGift || false,
         status: initialData?.status || 'In Use',
-        tags: initialData?.tags?.join(', ') || "",
+        tags: initialData?.tags || [],
         location: initialData?.location || "",
     },
   });
+
+  const currentTags = form.watch('tags');
+
+  const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if ((e.key === 'Enter' || e.key === ',') && tagInput.trim()) {
+        e.preventDefault();
+        const newTag = tagInput.trim().toLowerCase();
+        if (!currentTags.includes(newTag)) {
+            form.setValue('tags', [...currentTags, newTag]);
+        }
+        setTagInput('');
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    form.setValue('tags', currentTags.filter(tag => tag !== tagToRemove));
+  };
+
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     toast({
@@ -196,14 +233,14 @@ export function ItemForm({ initialData }: ItemFormProps) {
                             <FormField control={form.control} name="imageUrl" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Item Image</FormLabel>
-                                    <FormControl><Input type="file" {...field} /></FormControl>
+                                    <FormControl><Input type="file" onChange={(e) => field.onChange(e.target.files)} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="imageUrl" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Bill Image</FormLabel>
-                                    <FormControl><Input type="file" {...field} /></FormControl>
+                                    <FormControl><Input type="file" onChange={(e) => field.onChange(e.target.files)} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
@@ -217,19 +254,21 @@ export function ItemForm({ initialData }: ItemFormProps) {
                         </CardHeader>
                         <CardContent className="grid gap-6">
                            <FormField control={form.control} name="category" render={({ field }) => (
-                                <FormItem>
+                                <FormItem className="flex flex-col">
                                     <FormLabel>Category</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="Electronics">Electronics</SelectItem>
-                                            <SelectItem value="Apparel">Apparel</SelectItem>
-                                            <SelectItem value="Furniture">Furniture</SelectItem>
-                                            <SelectItem value="Books">Books</SelectItem>
-                                            <SelectItem value="Hobbies">Hobbies</SelectItem>
-                                            <SelectItem value="Other">Other</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                                    <Combobox
+                                        options={categories}
+                                        value={field.value}
+                                        onChange={(value) => {
+                                            field.onChange(value);
+                                            // Add new category to the list if it doesn't exist
+                                            if (value && !categories.some(c => c.value === value)) {
+                                                setCategories(prev => [...prev, { value: value, label: value.charAt(0).toUpperCase() + value.slice(1) }]);
+                                            }
+                                        }}
+                                        placeholder="Select or create a category..."
+                                        createLabel="Create new category"
+                                    />
                                     <FormMessage />
                                 </FormItem>
                             )} />
@@ -249,11 +288,34 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )} />
-                             <FormField control={form.control} name="tags" render={({ field }) => (
+                            <FormField control={form.control} name="tags" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Tags</FormLabel>
-                                    <FormControl><Input placeholder="work, personal, etc." {...field} /></FormControl>
-                                    <FormDescription>Comma-separated tags.</FormDescription>
+                                    <div className="flex flex-wrap gap-2 mb-2">
+                                        {field.value.map(tag => (
+                                            <Badge key={tag} variant="secondary">
+                                                {tag}
+                                                <button onClick={() => handleRemoveTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
+                                                    <X className="h-3 w-3" />
+                                                </button>
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                    <FormControl>
+                                        <Input 
+                                            placeholder="Add tags..." 
+                                            value={tagInput}
+                                            onChange={(e) => setTagInput(e.target.value)}
+                                            onKeyDown={handleAddTag}
+                                            list="top-tags"
+                                        />
+                                    </FormControl>
+                                    <datalist id="top-tags">
+                                        {topTags.map(tag => (
+                                            <option key={tag} value={tag} />
+                                        ))}
+                                    </datalist>
+                                    <FormDescription>Press Enter or comma to add a tag.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )} />
