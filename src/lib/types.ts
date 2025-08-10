@@ -9,6 +9,7 @@ export interface InventoryItem {
   quantity: number;
   price: number;
   category: string;
+  subCategory?: string;
   purchaseDate: string; // Using string to be serializable
   expiryDate?: string; // Using string to be serializable
   warrantyExpiryDate?: string; // Using string to be serializable

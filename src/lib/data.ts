@@ -8,6 +8,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 2499.0,
     category: 'Electronics',
+    subCategory: 'Laptops',
     purchaseDate: '2023-05-15',
     warrantyExpiryDate: '2026-05-15',
     ownerInformation: 'John Doe',
@@ -25,6 +26,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 399.99,
     category: 'Electronics',
+    subCategory: 'Audio',
     purchaseDate: '2023-01-20',
     expiryDate: '2028-01-20',
     warrantyExpiryDate: '2025-01-20',
@@ -42,6 +44,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 80.0,
     category: 'Accessories',
+    subCategory: 'Personal',
     purchaseDate: '2022-11-01',
     ownerInformation: 'Jane Smith',
     isGift: true,
@@ -57,6 +60,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 130.0,
     category: 'Apparel',
+    subCategory: 'Footwear',
     purchaseDate: '2023-08-02',
     ownerInformation: 'John Doe',
     isGift: false,
@@ -72,6 +76,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 150.0,
     category: 'Electronics',
+    subCategory: 'Mobile',
     purchaseDate: '2018-11-10',
     ownerInformation: 'John Doe',
     isGift: false,
@@ -87,6 +92,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 5,
     price: 125.0,
     category: 'Books',
+    subCategory: 'Cooking',
     purchaseDate: '2021-03-12',
     ownerInformation: 'Jane Smith',
     isGift: false,
@@ -102,6 +108,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 250.0,
     category: 'Apparel',
+    subCategory: 'Outerwear',
     purchaseDate: '2020-10-21',
     ownerInformation: 'John Doe',
     isGift: false,
@@ -117,6 +124,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 300.0,
     category: 'Hobbies',
+    subCategory: 'Photography',
     purchaseDate: '2019-06-01',
     ownerInformation: 'John Doe',
     isGift: false,
@@ -132,6 +140,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 110.0,
     category: 'Electronics',
+    subCategory: 'Peripherals',
     purchaseDate: '2023-09-01',
     warrantyExpiryDate: '2024-09-01',
     ownerInformation: 'John Doe',
@@ -164,6 +173,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 45.0,
     category: 'Hobbies',
+    subCategory: 'Fitness',
     purchaseDate: '2024-01-10',
     ownerInformation: 'Jane Smith',
     isGift: false,
@@ -179,6 +189,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 3,
     price: 55.0,
     category: 'Books',
+    subCategory: 'Fiction',
     purchaseDate: '2022-12-25',
     ownerInformation: 'John Doe',
     isGift: true,
@@ -194,6 +205,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 180.0,
     category: 'Hobbies',
+    subCategory: 'Outdoors',
     purchaseDate: '2023-07-11',
     warrantyExpiryDate: '2099-07-11',
     ownerInformation: 'John Doe',
@@ -210,6 +222,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 700.0,
     category: 'Appliances',
+    subCategory: 'Kitchen',
     purchaseDate: '2023-02-14',
     expiryDate: '2030-02-14',
     warrantyExpiryDate: '2025-02-14',
@@ -227,6 +240,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 650.0,
     category: 'Electronics',
+    subCategory: 'Wearables',
     purchaseDate: '2023-10-05',
     warrantyExpiryDate: '2024-10-05',
     ownerInformation: 'John Doe',
@@ -243,6 +257,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 120.0,
     category: 'Apparel',
+    subCategory: 'Accessories',
     purchaseDate: '2022-11-20',
     ownerInformation: 'Jane Smith',
     isGift: true,
@@ -258,6 +273,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 50.0,
     category: 'Hobbies',
+    subCategory: 'Board Games',
     purchaseDate: '2021-09-15',
     ownerInformation: 'John Doe',
     isGift: false,
@@ -273,6 +289,7 @@ export const mockInventory: InventoryItem[] = [
     quantity: 1,
     price: 130.0,
     category: 'Electronics',
+    subCategory: 'Audio',
     purchaseDate: '2023-06-30',
     warrantyExpiryDate: '2024-06-30',
     ownerInformation: 'John Doe',
@@ -292,6 +309,7 @@ export const mockSharedInventory: SharedInventoryItem[] = [
         quantity: 1,
         price: 95.50,
         category: 'Tools',
+        subCategory: 'Power Tools',
         purchaseDate: '2022-07-19',
         warrantyExpiryDate: '2023-07-19',
         ownerInformation: 'Mark Johnson',
@@ -309,6 +327,7 @@ export const mockSharedInventory: SharedInventoryItem[] = [
         quantity: 1,
         price: 220.0,
         category: 'Hobbies',
+        subCategory: 'Camping',
         purchaseDate: '2023-04-05',
         warrantyExpiryDate: '2099-04-05',
         ownerInformation: 'Susan Lee',
@@ -321,6 +340,18 @@ export const mockSharedInventory: SharedInventoryItem[] = [
     }
 ];
 
+const mockSubCategories: Record<string, string[]> = {
+    electronics: ['Laptops', 'Audio', 'Mobile', 'Peripherals', 'Wearables'],
+    apparel: ['Footwear', 'Outerwear', 'Accessories'],
+    accessories: ['Personal', 'Bags'],
+    books: ['Cooking', 'Fiction', 'Non-Fiction'],
+    hobbies: ['Photography', 'Fitness', 'Outdoors', 'Board Games', 'Camping'],
+    furniture: ['Office', 'Living Room'],
+    appliances: ['Kitchen'],
+    tools: ['Power Tools', 'Hand Tools'],
+};
+
+
 // Mock API call to fetch categories
 export async function fetchCategories(): Promise<string[]> {
   // In a real app, this would be an API call.
@@ -328,6 +359,12 @@ export async function fetchCategories(): Promise<string[]> {
   const allCategories = mockInventory.map(item => item.category);
   return [...new Set(allCategories)]; // Return unique categories
 }
+
+// Mock API call to fetch sub-categories for a given category
+export async function fetchSubCategories(category: string): Promise<string[]> {
+    return mockSubCategories[category.toLowerCase()] || ['General'];
+}
+
 
 // Mock API call to fetch top 5 most frequent tags
 export async function fetchTopTags(): Promise<string[]> {

@@ -29,7 +29,7 @@ import { CalendarIcon, ChevronLeft, X } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { fetchCategories, fetchTopTags } from "@/lib/data";
+import { fetchCategories, fetchSubCategories, fetchTopTags } from "@/lib/data";
 import { Combobox } from "@/components/ui/combobox";
 import { Badge } from "@/components/ui/badge";
 
@@ -39,6 +39,7 @@ const formSchema = z.object({
   quantity: z.coerce.number().int().positive({ message: "Quantity must be a positive number." }),
   price: z.coerce.number().positive({ message: "Price must be a positive number." }),
   category: z.string().min(1, { message: "Please select or create a category." }),
+  subCategory: z.string().optional(),
   purchaseDate: z.date({ required_error: "Purchase date is required." }),
   expiryDate: z.date().optional(),
   warrantyExpiryDate: z.date().optional(),
@@ -60,6 +61,7 @@ export function ItemForm({ initialData }: ItemFormProps) {
   const isEditing = !!initialData;
   
   const [categories, setCategories] = useState<{ value: string; label: string }[]>([]);
+  const [subCategories, setSubCategories] = useState<{ value: string; label: string }[]>([]);
   const [topTags, setTopTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
 
@@ -82,6 +84,7 @@ export function ItemForm({ initialData }: ItemFormProps) {
         quantity: initialData?.quantity || 1,
         price: initialData?.price || 0,
         category: initialData?.category || "",
+        subCategory: initialData?.subCategory || "",
         purchaseDate: initialData?.purchaseDate ? new Date(initialData.purchaseDate) : new Date(),
         expiryDate: initialData?.expiryDate ? new Date(initialData.expiryDate) : undefined,
         warrantyExpiryDate: initialData?.warrantyExpiryDate ? new Date(initialData.warrantyExpiryDate) : undefined,
@@ -92,6 +95,25 @@ export function ItemForm({ initialData }: ItemFormProps) {
         location: initialData?.location || "",
     },
   });
+
+  const selectedCategory = form.watch('category');
+
+  useEffect(() => {
+    async function loadSubCategories(category: string) {
+        if (category) {
+            const fetchedSubCategories = await fetchSubCategories(category);
+            setSubCategories(fetchedSubCategories.map(sc => ({ value: sc.toLowerCase(), label: sc })));
+            // Optionally set a default subcategory if none is selected
+            if (!form.getValues('subCategory') && fetchedSubCategories.length > 0) {
+                 form.setValue('subCategory', fetchedSubCategories[0].toLowerCase());
+            }
+        } else {
+            setSubCategories([]);
+            form.setValue('subCategory', '');
+        }
+    }
+    loadSubCategories(selectedCategory);
+  }, [selectedCategory, form]);
 
   const currentTags = form.watch('tags');
 
@@ -272,6 +294,26 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )} />
+                            {selectedCategory && (
+                                <FormField control={form.control} name="subCategory" render={({ field }) => (
+                                    <FormItem className="flex flex-col">
+                                        <FormLabel>Sub-Category</FormLabel>
+                                        <Combobox
+                                            options={subCategories}
+                                            value={field.value}
+                                            onChange={(value) => {
+                                                field.onChange(value);
+                                                if (value && !subCategories.some(sc => sc.value === value)) {
+                                                    setSubCategories(prev => [...prev, { value: value, label: value.charAt(0).toUpperCase() + value.slice(1) }]);
+                                                }
+                                            }}
+                                            placeholder="Select or create a sub-category..."
+                                            createLabel="Create new sub-category"
+                                        />
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
+                            )}
                             <FormField control={form.control} name="status" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Status</FormLabel>
