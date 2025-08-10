@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,13 +13,13 @@ import { ItemCard } from './item-card';
 import { ItemTable } from './item-table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationEllipsis, PaginationNext } from '@/components/ui/pagination';
+import { fetchCategories } from '@/lib/data';
 
 
 interface InventoryClientProps {
   initialItems: InventoryItem[];
 }
 
-const uniqueCategories = (items: InventoryItem[]) => [...new Set(items.map(item => item.category))];
 const uniqueStatuses = (items: InventoryItem[]) => [...new Set(items.map(item => item.status))];
 
 const ITEMS_PER_PAGE_GRID = 8;
@@ -36,8 +37,16 @@ export function InventoryClient({ initialItems }: InventoryClientProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortKey, setSortKey] = useState<SortKey>('purchaseDate');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [categories, setCategories] = useState<string[]>([]);
 
-  const categories = useMemo(() => uniqueCategories(initialItems), [initialItems]);
+  useEffect(() => {
+    async function loadCategories() {
+        const fetchedCategories = await fetchCategories();
+        setCategories(fetchedCategories);
+    }
+    loadCategories();
+  }, []);
+  
   const statuses = useMemo(() => uniqueStatuses(initialItems), [initialItems]);
 
   const sortedAndFilteredItems = useMemo(() => {

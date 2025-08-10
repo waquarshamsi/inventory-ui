@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import * as React from "react"
@@ -34,6 +33,10 @@ export function Combobox({ options, value, onChange, placeholder, createLabel }:
   const [open, setOpen] = React.useState(false)
   const [inputValue, setInputValue] = React.useState(value || "")
   
+  React.useEffect(() => {
+    setInputValue(options.find((option) => option.value === value)?.label || '')
+  }, [value, options]);
+
   const handleSelect = (currentValue: string) => {
       onChange(currentValue);
       setOpen(false);
@@ -88,7 +91,7 @@ export function Combobox({ options, value, onChange, placeholder, createLabel }:
                 <CommandGroup>
                     <CommandItem
                         value={inputValue.toLowerCase()}
-                        onSelect={handleSelect}
+                        onSelect={() => handleSelect(inputValue.toLowerCase())}
                     >
                         <PlusCircle className="mr-2 h-4 w-4" />
                          {createLabel}: "{inputValue}"
