@@ -339,57 +339,64 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )} />
-                            <FormField control={form.control} name="tags" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Tags</FormLabel>
-                                    <div className="flex flex-wrap gap-2 mb-2">
-                                        {field.value.map(tag => (
-                                            <Badge key={tag} variant="secondary">
-                                                {tag}
-                                                <button type="button" onClick={() => handleRemoveTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
-                                                    <X className="h-3 w-3" />
-                                                </button>
-                                            </Badge>
-                                        ))}
-                                    </div>
-                                    <Popover open={tagSuggestionsOpen} onOpenChange={setTagSuggestionsOpen}>
-                                        <PopoverTrigger asChild>
-                                        <FormControl>
-                                            <Input 
-                                                placeholder="Add tags..." 
-                                                value={tagInput}
-                                                onChange={(e) => setTagInput(e.target.value)}
-                                                onKeyDown={handleAddTag}
-                                                onFocus={() => setTagSuggestionsOpen(true)}
-                                            />
-                                        </FormControl>
-                                        </PopoverTrigger>
-                                        {availableTags.length > 0 && (
-                                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                            <div className="p-2 text-sm text-muted-foreground">Top Tags</div>
-                                            <div className="flex flex-wrap gap-1 p-2 pt-0">
-                                            {availableTags.map(tag => (
-                                                <Button
-                                                    key={tag}
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        addTag(tag);
-                                                        setTagInput('');
-                                                    }}
-                                                >
+                           <FormField
+                                control={form.control}
+                                name="tags"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Tags</FormLabel>
+                                        <div className="flex flex-wrap gap-2 mb-2">
+                                            {field.value.map(tag => (
+                                                <Badge key={tag} variant="secondary">
                                                     {tag}
-                                                </Button>
+                                                    <button type="button" onClick={() => handleRemoveTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
+                                                        <X className="h-3 w-3" />
+                                                    </button>
+                                                </Badge>
                                             ))}
-                                            </div>
-                                            </PopoverContent>
-                                        )}
-                                    </Popover>
-                                    <FormDescription>Press Enter or comma to add a tag.</FormDescription>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
+                                        </div>
+                                        <Popover open={tagSuggestionsOpen} onOpenChange={setTagSuggestionsOpen}>
+                                            <PopoverTrigger asChild>
+                                                <div className="relative">
+                                                    <FormControl>
+                                                        <Input 
+                                                            placeholder="Add tags..." 
+                                                            value={tagInput}
+                                                            onChange={(e) => setTagInput(e.target.value)}
+                                                            onKeyDown={handleAddTag}
+                                                            onFocus={() => setTagSuggestionsOpen(true)}
+                                                        />
+                                                    </FormControl>
+                                                </div>
+                                            </PopoverTrigger>
+                                            {availableTags.length > 0 && (
+                                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                                <div className="p-2 text-sm text-muted-foreground">Top Tags</div>
+                                                <div className="flex flex-wrap gap-1 p-2 pt-0">
+                                                {availableTags.map(tag => (
+                                                    <Button
+                                                        key={tag}
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            addTag(tag);
+                                                            setTagInput('');
+                                                            setTagSuggestionsOpen(false);
+                                                        }}
+                                                    >
+                                                        {tag}
+                                                    </Button>
+                                                ))}
+                                                </div>
+                                                </PopoverContent>
+                                            )}
+                                        </Popover>
+                                        <FormDescription>Press Enter or comma to add a tag.</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
                              <FormField control={form.control} name="location" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Location</FormLabel>
