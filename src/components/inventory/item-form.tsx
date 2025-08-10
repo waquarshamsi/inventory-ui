@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -64,6 +65,8 @@ export function ItemForm({ initialData }: ItemFormProps) {
   const [subCategories, setSubCategories] = useState<{ value: string; label: string }[]>([]);
   const [topTags, setTopTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
+  const [tagSuggestionsOpen, setTagSuggestionsOpen] = useState(false);
+
 
   useEffect(() => {
     async function loadData() {
@@ -117,13 +120,17 @@ export function ItemForm({ initialData }: ItemFormProps) {
 
   const currentTags = form.watch('tags');
 
+  const addTag = (tag: string) => {
+    const newTag = tag.trim().toLowerCase();
+    if (newTag && !currentTags.includes(newTag)) {
+        form.setValue('tags', [...currentTags, newTag]);
+    }
+  };
+
   const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if ((e.key === 'Enter' || e.key === ',') && tagInput.trim()) {
         e.preventDefault();
-        const newTag = tagInput.trim().toLowerCase();
-        if (!currentTags.includes(newTag)) {
-            form.setValue('tags', [...currentTags, newTag]);
-        }
+        addTag(tagInput);
         setTagInput('');
     }
   };
@@ -142,6 +149,8 @@ export function ItemForm({ initialData }: ItemFormProps) {
     console.log(values);
     router.push(`/inventory`);
   }
+  
+  const availableTags = topTags.filter(tag => !currentTags.includes(tag));
 
   return (
     <Form {...form}>
@@ -337,26 +346,46 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                         {field.value.map(tag => (
                                             <Badge key={tag} variant="secondary">
                                                 {tag}
-                                                <button onClick={() => handleRemoveTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
+                                                <button type="button" onClick={() => handleRemoveTag(tag)} className="ml-2 rounded-full hover:bg-muted-foreground/20 p-0.5">
                                                     <X className="h-3 w-3" />
                                                 </button>
                                             </Badge>
                                         ))}
                                     </div>
-                                    <FormControl>
-                                        <Input 
-                                            placeholder="Add tags..." 
-                                            value={tagInput}
-                                            onChange={(e) => setTagInput(e.target.value)}
-                                            onKeyDown={handleAddTag}
-                                            list="top-tags"
-                                        />
-                                    </FormControl>
-                                    <datalist id="top-tags">
-                                        {topTags.map(tag => (
-                                            <option key={tag} value={tag} />
-                                        ))}
-                                    </datalist>
+                                    <Popover open={tagSuggestionsOpen} onOpenChange={setTagSuggestionsOpen}>
+                                        <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Input 
+                                                placeholder="Add tags..." 
+                                                value={tagInput}
+                                                onChange={(e) => setTagInput(e.target.value)}
+                                                onKeyDown={handleAddTag}
+                                                onFocus={() => setTagSuggestionsOpen(true)}
+                                            />
+                                        </FormControl>
+                                        </PopoverTrigger>
+                                        {availableTags.length > 0 && (
+                                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                            <div className="p-2 text-sm text-muted-foreground">Top Tags</div>
+                                            <div className="flex flex-wrap gap-1 p-2 pt-0">
+                                            {availableTags.map(tag => (
+                                                <Button
+                                                    key={tag}
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        addTag(tag);
+                                                        setTagInput('');
+                                                    }}
+                                                >
+                                                    {tag}
+                                                </Button>
+                                            ))}
+                                            </div>
+                                            </PopoverContent>
+                                        )}
+                                    </Popover>
                                     <FormDescription>Press Enter or comma to add a tag.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
