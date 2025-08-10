@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { InventoryItem } from '@/lib/types';
-import { MoreHorizontal, Eye, Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Eye, Pencil, Trash2, Calendar, Tag, Clock } from 'lucide-react';
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -56,17 +56,42 @@ export function ItemCard({ item }: ItemCardProps) {
               </DropdownMenuContent>
             </DropdownMenu>
         </div>
+         <Badge variant={getStatusVariant(item.status)} className="absolute top-2 left-2">{item.status}</Badge>
       </CardHeader>
-      <CardContent className="p-4 flex-grow">
-        <Badge variant={getStatusVariant(item.status)} className="mb-2">{item.status}</Badge>
-        <CardTitle className="text-lg font-semibold leading-tight hover:text-primary transition-colors">
-          <Link href={`/inventory/${item.id}`}>{item.name}</Link>
-        </CardTitle>
-        <CardDescription className="text-sm mt-1">{item.category}</CardDescription>
+      <CardContent className="p-4 flex-grow space-y-3">
+        <div>
+            <CardDescription className="text-sm">{item.category} {item.subCategory && `> ${item.subCategory}`}</CardDescription>
+            <CardTitle className="text-lg font-semibold leading-tight hover:text-primary transition-colors">
+            <Link href={`/inventory/${item.id}`}>{item.name}</Link>
+            </CardTitle>
+        </div>
+        
+        {item.tags && item.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+                {item.tags.slice(0, 3).map(tag => (
+                    <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                ))}
+                {item.tags.length > 3 && <Badge variant="outline">+{item.tags.length - 3}</Badge>}
+            </div>
+        )}
+
+        <div className="text-xs text-muted-foreground space-y-1">
+            <div className="flex items-center gap-1.5">
+                <Calendar size={12} />
+                <span>Purchased: {new Date(item.purchaseDate).toLocaleDateString()}</span>
+            </div>
+            {item.expiryDate && (
+                 <div className="flex items-center gap-1.5">
+                    <Clock size={12} />
+                    <span>Expires: {new Date(item.expiryDate).toLocaleDateString()}</span>
+                </div>
+            )}
+        </div>
+
       </CardContent>
-      <CardFooter className="p-4 pt-0 text-xs text-muted-foreground flex justify-between">
+      <CardFooter className="p-4 pt-0 text-sm font-medium flex justify-between items-center">
         <span>Qty: {item.quantity}</span>
-        <span>₹{item.price.toFixed(2)}</span>
+        <span className="text-lg font-bold text-foreground">₹{item.price.toFixed(2)}</span>
       </CardFooter>
     </Card>
   );
