@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,12 +37,13 @@ const formSchema = z.object({
   category: z.string().min(1, { message: "Please select a category." }),
   purchaseDate: z.date({ required_error: "Purchase date is required." }),
   expiryDate: z.date().optional(),
-  warrantyDetails: z.string().optional(),
+  warrantyExpiryDate: z.date().optional(),
   ownerInformation: z.string().min(2, { message: "Owner info must be at least 2 characters." }),
   isGift: z.boolean().default(false),
   status: z.enum(['In Use', 'Discarded', 'Sold', 'Donated', 'Out of Order']),
   tags: z.string().optional(),
   imageUrl: z.any().optional(),
+  location: z.string().optional(),
 });
 
 interface ItemFormProps {
@@ -63,11 +65,12 @@ export function ItemForm({ initialData }: ItemFormProps) {
         category: initialData?.category || "",
         purchaseDate: initialData?.purchaseDate ? new Date(initialData.purchaseDate) : new Date(),
         expiryDate: initialData?.expiryDate ? new Date(initialData.expiryDate) : undefined,
-        warrantyDetails: initialData?.warrantyDetails || "",
+        warrantyExpiryDate: initialData?.warrantyExpiryDate ? new Date(initialData.warrantyExpiryDate) : undefined,
         ownerInformation: initialData?.ownerInformation || "",
         isGift: initialData?.isGift || false,
         status: initialData?.status || 'In Use',
         tags: initialData?.tags?.join(', ') || "",
+        location: initialData?.location || "",
     },
   });
 
@@ -133,7 +136,7 @@ export function ItemForm({ initialData }: ItemFormProps) {
                              <FormField control={form.control} name="price" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Price</FormLabel>
-                                    <FormControl><Input type="number" placeholder="99.99" {...field} /></FormControl>
+                                    <FormControl><Input type="number" step="0.01" placeholder="99.99" {...field} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
@@ -163,10 +166,22 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )} />
-                             <FormField control={form.control} name="warrantyDetails" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Warranty</FormLabel>
-                                    <FormControl><Input placeholder="e.g. 2 years" {...field} /></FormControl>
+                             <FormField control={form.control} name="warrantyExpiryDate" render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                    <FormLabel>Warranty Expiry</FormLabel>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                    {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                </Button>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0" align="start">
+                                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                        </PopoverContent>
+                                    </Popover>
                                     <FormMessage />
                                 </FormItem>
                             )} />
@@ -239,6 +254,13 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                     <FormLabel>Tags</FormLabel>
                                     <FormControl><Input placeholder="work, personal, etc." {...field} /></FormControl>
                                     <FormDescription>Comma-separated tags.</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                             <FormField control={form.control} name="location" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Location</FormLabel>
+                                    <FormControl><Input placeholder="e.g. Home Office" {...field} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />

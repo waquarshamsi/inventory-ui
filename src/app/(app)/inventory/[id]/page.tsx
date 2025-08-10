@@ -135,13 +135,15 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
               <CardTitle>Additional Information</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="flex items-start gap-3">
-                    <ShieldCheck className="h-5 w-5 text-muted-foreground mt-1" />
-                    <div>
-                        <p className="font-medium">Warranty</p>
-                        <p className="text-muted-foreground text-sm">{item.warrantyDetails}</p>
+                {item.warrantyExpiryDate && (
+                    <div className="flex items-start gap-3">
+                        <ShieldCheck className="h-5 w-5 text-muted-foreground mt-1" />
+                        <div>
+                            <p className="font-medium">Warranty Ends</p>
+                            <p className="text-muted-foreground text-sm">{new Date(item.warrantyExpiryDate).toLocaleDateString()}</p>
+                        </div>
                     </div>
-                </div>
+                )}
                  <div className="flex items-start gap-3">
                     <User className="h-5 w-5 text-muted-foreground mt-1" />
                     <div>
@@ -162,6 +164,15 @@ export default async function ItemDetailPage({ params }: { params: { id: string 
                         <div>
                             <p className="font-medium">Expiry Date</p>
                             <p className="text-muted-foreground text-sm">{new Date(item.expiryDate).toLocaleDateString()}</p>
+                        </div>
+                    </div>
+                )}
+                 {item.location && (
+                    <div className="flex items-start gap-3">
+                        <MapPin className="h-5 w-5 text-muted-foreground mt-1" />
+                        <div>
+                            <p className="font-medium">Location</p>
+                            <p className="text-muted-foreground text-sm">{item.location}</p>
                         </div>
                     </div>
                 )}

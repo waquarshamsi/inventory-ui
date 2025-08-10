@@ -49,19 +49,8 @@ function getDashboardStats() {
         .slice(0, 5);
 
     const upcomingWarrantyExpiries = mockInventory
-        .filter(item => {
-             // A bit of hacky logic to parse warranty end date
-            const match = item.warrantyDetails.match(/until (.*)/);
-            if (!match) return false;
-            const expiry = new Date(match[1]);
-            return expiry > new Date();
-        })
-        .sort((a, b) => {
-            const aMatch = a.warrantyDetails.match(/until (.*)/);
-            const bMatch = b.warrantyDetails.match(/until (.*)/);
-            if(!aMatch || !bMatch) return 0;
-            return new Date(aMatch[1]).getTime() - new Date(bMatch[1]).getTime();
-        })
+        .filter(item => item.warrantyExpiryDate && new Date(item.warrantyExpiryDate) > new Date())
+        .sort((a, b) => new Date(a.warrantyExpiryDate!).getTime() - new Date(b.warrantyExpiryDate!).getTime())
         .slice(0, 5);
 
 
@@ -243,7 +232,7 @@ export default function DashboardPage() {
                                         <TableCell>
                                             <Link href={`/inventory/${item.id}`} className="font-medium hover:underline">{item.name}</Link>
                                         </TableCell>
-                                        <TableCell className="text-right">{item.warrantyDetails.match(/until (.*)/)?.[1]}</TableCell>
+                                        <TableCell className="text-right">{new Date(item.warrantyExpiryDate!).toLocaleDateString()}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

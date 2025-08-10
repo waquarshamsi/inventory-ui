@@ -11,7 +11,7 @@ export interface InventoryItem {
   category: string;
   purchaseDate: string; // Using string to be serializable
   expiryDate?: string; // Using string to be serializable
-  warrantyDetails: string;
+  warrantyExpiryDate?: string; // Using string to be serializable
   ownerInformation: string;
   isGift: boolean;
   status: ItemStatus;
