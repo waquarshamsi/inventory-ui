@@ -32,10 +32,14 @@ interface ComboboxProps {
 
 export function Combobox({ options, value, onChange, placeholder, createLabel }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
-  const [search, setSearch] = React.useState("")
+  const [inputValue, setInputValue] = React.useState(value || "")
   
-  const filteredOptions = options.filter(option => option.label.toLowerCase().includes(search.toLowerCase()))
-  const showCreateOption = search && !options.some(option => option.label.toLowerCase() === search.toLowerCase()) && createLabel
+  const handleSelect = (currentValue: string) => {
+      onChange(currentValue);
+      setOpen(false);
+  };
+  
+  const showCreateOption = createLabel && inputValue && !options.some(option => option.label.toLowerCase() === inputValue.toLowerCase());
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -53,27 +57,20 @@ export function Combobox({ options, value, onChange, placeholder, createLabel }:
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-        <Command>
+        <Command shouldFilter={false}>
           <CommandInput 
             placeholder={placeholder || "Search..."}
-            value={search}
-            onValueChange={setSearch}
+            value={inputValue}
+            onValueChange={setInputValue}
           />
           <CommandList>
             <CommandEmpty>No option found.</CommandEmpty>
             <CommandGroup>
-              {filteredOptions.map((option) => (
+              {options.filter(o => o.label.toLowerCase().includes(inputValue.toLowerCase())).map((option) => (
                 <CommandItem
                   key={option.value}
-                  value={option.label}
-                  onSelect={(currentLabel) => {
-                    const selectedOption = options.find(o => o.label.toLowerCase() === currentLabel.toLowerCase());
-                    if (selectedOption) {
-                        onChange(selectedOption.value);
-                    }
-                    setSearch("")
-                    setOpen(false)
-                  }}
+                  value={option.value}
+                  onSelect={handleSelect}
                 >
                   <Check
                     className={cn(
@@ -90,15 +87,11 @@ export function Combobox({ options, value, onChange, placeholder, createLabel }:
                 <CommandSeparator />
                 <CommandGroup>
                     <CommandItem
-                        value={search}
-                        onSelect={(currentValue) => {
-                            onChange(currentValue.toLowerCase())
-                            setSearch("")
-                            setOpen(false)
-                        }}
+                        value={inputValue.toLowerCase()}
+                        onSelect={handleSelect}
                     >
                         <PlusCircle className="mr-2 h-4 w-4" />
-                         {createLabel}: "{search}"
+                         {createLabel}: "{inputValue}"
                     </CommandItem>
                 </CommandGroup>
                 </>
