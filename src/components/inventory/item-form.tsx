@@ -24,15 +24,17 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, formatStatus } from "@/lib/utils";
 import { format } from "date-fns";
 import { CalendarIcon, ChevronLeft, X } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { fetchCategories, fetchSubCategories, fetchTopTags } from "@/lib/data";
+import { fetchSubCategories, fetchTopTags } from "@/lib/data";
 import { Combobox } from "@/components/ui/combobox";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/use-auth";
+import { createInventoryItem, fetchCategories as fetchCategoriesApi, updateInventoryItem, uploadInventoryImage, type InventoryItemPayload } from "@/lib/api";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -46,9 +48,9 @@ const formSchema = z.object({
   warrantyExpiryDate: z.date().optional(),
   ownerInformation: z.string().min(2, { message: "Owner info must be at least 2 characters." }),
   isGift: z.boolean().default(false),
-  status: z.enum(['In Use', 'Discarded', 'Sold', 'Donated', 'Out of Order']),
+  status: z.enum(['IN_USE', 'DISCARDED', 'SOLD', 'DONATED', 'OUT_OF_ORDER']),
   tags: z.array(z.string()).default([]),
-  imageUrl: z.any().optional(),
+  imageFile: z.any().optional(),
   location: z.string().optional(),
 });
 
@@ -60,23 +62,31 @@ export function ItemForm({ initialData }: ItemFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const isEditing = !!initialData;
+  const { token } = useAuth();
   
   const [categories, setCategories] = useState<{ value: string; label: string }[]>([]);
   const [subCategories, setSubCategories] = useState<{ value: string; label: string }[]>([]);
   const [topTags, setTopTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [tagSuggestionsOpen, setTagSuggestionsOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
 
   useEffect(() => {
     async function loadData() {
-        const fetchedCategories = await fetchCategories();
-        setCategories(fetchedCategories.map(c => ({ value: c.toLowerCase(), label: c })));
+        if (token) {
+          try {
+            const fetchedCategories = await fetchCategoriesApi(token);
+            setCategories(fetchedCategories.map(c => ({ value: c, label: c })));
+          } catch (error) {
+            console.error("Failed to load categories", error);
+          }
+        }
         const fetchedTopTags = await fetchTopTags();
         setTopTags(fetchedTopTags);
     }
-    loadData();
-  }, []);
+    void loadData();
+  }, [token]);
 
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -84,18 +94,19 @@ export function ItemForm({ initialData }: ItemFormProps) {
     defaultValues: {
         name: initialData?.name || "",
         description: initialData?.description || "",
-        quantity: initialData?.quantity || 1,
-        price: initialData?.price || 0,
-        category: initialData?.category.toLowerCase() || "",
-        subCategory: initialData?.subCategory?.toLowerCase() || "",
+        quantity: initialData?.quantity ?? 1,
+        price: Number(initialData?.price ?? 0),
+        category: initialData?.category ?? "",
+        subCategory: initialData?.subCategory ?? "",
         purchaseDate: initialData?.purchaseDate ? new Date(initialData.purchaseDate) : new Date(),
         expiryDate: initialData?.expiryDate ? new Date(initialData.expiryDate) : undefined,
         warrantyExpiryDate: initialData?.warrantyExpiryDate ? new Date(initialData.warrantyExpiryDate) : undefined,
-        ownerInformation: initialData?.ownerInformation || "",
-        isGift: initialData?.isGift || false,
-        status: initialData?.status || 'In Use',
-        tags: initialData?.tags || [],
-        location: initialData?.location || "",
+        ownerInformation: initialData?.ownerInformation ?? "",
+        isGift: initialData?.isGift ?? false,
+        status: initialData?.status ?? 'IN_USE',
+        tags: initialData?.tags ?? [],
+        location: initialData?.location ?? "",
+        imageFile: undefined,
     },
   });
 
@@ -105,17 +116,22 @@ export function ItemForm({ initialData }: ItemFormProps) {
     async function loadSubCategories(category: string) {
         if (category) {
             const fetchedSubCategories = await fetchSubCategories(category);
-            setSubCategories(fetchedSubCategories.map(sc => ({ value: sc.toLowerCase(), label: sc })));
-            // Clear sub-category if category changes and current sub-category is not in the new list
-            form.setValue('subCategory', '');
+            const options = fetchedSubCategories.map(sc => ({ value: sc, label: sc }));
+            setSubCategories(options);
+
+            const currentSubCategory = form.getValues('subCategory');
+            const hasCurrentOption = options.some(option => option.value === currentSubCategory);
+            if (currentSubCategory && !hasCurrentOption) {
+                form.setValue('subCategory', '');
+            }
         } else {
             setSubCategories([]);
-            form.setValue('subCategory', '');
+            if (form.getValues('subCategory')) {
+                form.setValue('subCategory', '');
+            }
         }
     }
-    if (selectedCategory) {
-      loadSubCategories(selectedCategory);
-    }
+    void loadSubCategories(selectedCategory);
   }, [selectedCategory, form]);
 
   const currentTags = form.watch('tags');
@@ -140,14 +156,44 @@ export function ItemForm({ initialData }: ItemFormProps) {
   };
 
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    toast({
-      title: isEditing ? "Item Updated" : "Item Added",
-      description: `${values.name} has been successfully ${isEditing ? 'updated' : 'added'}.`,
-    });
-    // In a real app, you would post this data to your API
-    console.log(values);
-    router.push(`/inventory`);
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!token) {
+      toast({
+        variant: "destructive",
+        title: "Authentication required",
+        description: "Please sign in again to save your changes.",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = buildPayload(values);
+      const saved = isEditing && initialData
+        ? await updateInventoryItem(token, initialData.id, payload)
+        : await createInventoryItem(token, payload);
+
+      const fileList = values.imageFile as FileList | undefined;
+      if (fileList && fileList.length > 0) {
+        await uploadInventoryImage(token, saved.id, fileList[0]);
+      }
+
+      toast({
+        title: isEditing ? "Item Updated" : "Item Added",
+        description: `${values.name} has been successfully ${isEditing ? "updated" : "added"}.`,
+      });
+      router.push(`/inventory/${saved.id}`);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Something went wrong. Please try again.";
+      toast({
+        variant: "destructive",
+        title: "Unable to save item",
+        description: message,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
   
   const availableTags = topTags.filter(tag => !currentTags.includes(tag) && tag.toLowerCase().includes(tagInput.toLowerCase()));
@@ -163,11 +209,13 @@ export function ItemForm({ initialData }: ItemFormProps) {
                     </Button>
                 </Link>
                 <h1 className="flex-1 shrink-0 whitespace-nowrap text-xl font-semibold tracking-tight sm:grow-0">
-                    {isEditing ? `Edit: ${initialData.name}` : "Add New Item"}
+                    {isEditing ? `Edit: ${initialData?.name ?? ""}` : "Add New Item"}
                 </h1>
                 <div className="hidden items-center gap-2 md:ml-auto md:flex">
-                    <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
-                    <Button type="submit">{isEditing ? "Save Changes" : "Add Item"}</Button>
+                    <Button type="button" variant="outline" onClick={() => router.back()} disabled={isSubmitting}>Cancel</Button>
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting ? "Saving..." : isEditing ? "Save Changes" : "Add Item"}
+                    </Button>
                 </div>
             </div>
 
@@ -258,20 +306,34 @@ export function ItemForm({ initialData }: ItemFormProps) {
                     <Card>
                         <CardHeader>
                             <CardTitle>Images</CardTitle>
-                            <CardDescription>Upload an image of the item and its bill.</CardDescription>
+                            <CardDescription>Upload an image of the item.</CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-6 md:grid-cols-2">
-                            <FormField control={form.control} name="imageUrl" render={({ field }) => (
+                            <FormField control={form.control} name="imageFile" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Item Image</FormLabel>
-                                    <FormControl><Input type="file" onChange={(e) => field.onChange(e.target.files)} /></FormControl>
+                                    <FormControl>
+                                      <Input type="file" accept="image/*" onChange={(e) => field.onChange(e.target.files)} disabled={isSubmitting} />
+                                    </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
-                            <FormField control={form.control} name="imageUrl" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Bill Image</FormLabel>
-                                    <FormControl><Input type="file" onChange={(e) => field.onChange(e.target.files)} /></FormControl>
+                            <FormField control={form.control} name="expiryDate" render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                    <FormLabel>Expiry Date</FormLabel>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                    {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                </Button>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0" align="start">
+                                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                        </PopoverContent>
+                                    </Popover>
                                     <FormMessage />
                                 </FormItem>
                             )} />
@@ -291,10 +353,11 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                         options={categories}
                                         value={field.value}
                                         onChange={(value) => {
-                                            field.onChange(value);
+                                            const normalized = normalizeLabel(value) ?? "";
+                                            field.onChange(normalized);
                                             // Add new category to the list if it doesn't exist
-                                            if (value && !categories.some(c => c.value === value)) {
-                                                setCategories(prev => [...prev, { value: value, label: value.charAt(0).toUpperCase() + value.slice(1) }]);
+                                            if (normalized && !categories.some(c => c.value === normalized)) {
+                                                setCategories(prev => [...prev, { value: normalized, label: normalized }]);
                                             }
                                         }}
                                         placeholder="Select or create a category..."
@@ -311,9 +374,10 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                             options={subCategories}
                                             value={field.value}
                                             onChange={(value) => {
-                                                field.onChange(value);
-                                                if (value && !subCategories.some(sc => sc.value === value)) {
-                                                    setSubCategories(prev => [...prev, { value: value, label: value.charAt(0).toUpperCase() + value.slice(1) }]);
+                                                const normalized = normalizeLabel(value) ?? "";
+                                                field.onChange(normalized);
+                                                if (normalized && !subCategories.some(sc => sc.value === normalized)) {
+                                                    setSubCategories(prev => [...prev, { value: normalized, label: normalized }]);
                                                 }
                                             }}
                                             placeholder="Select or create a sub-category..."
@@ -326,14 +390,18 @@ export function ItemForm({ initialData }: ItemFormProps) {
                             <FormField control={form.control} name="status" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Status</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl><SelectTrigger><SelectValue placeholder="Select a status" /></SelectTrigger></FormControl>
+                                    <Select onValueChange={field.onChange} value={field.value}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select status">
+                                                {field.value ? formatStatus(field.value) : "Select status"}
+                                            </SelectValue>
+                                        </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="In Use">In Use</SelectItem>
-                                            <SelectItem value="Sold">Sold</SelectItem>
-                                            <SelectItem value="Donated">Donated</SelectItem>
-                                            <SelectItem value="Discarded">Discarded</SelectItem>
-                                            <SelectItem value="Out of Order">Out of Order</SelectItem>
+                                            <SelectItem value="IN_USE">In Use</SelectItem>
+                                            <SelectItem value="SOLD">Sold</SelectItem>
+                                            <SelectItem value="DONATED">Donated</SelectItem>
+                                            <SelectItem value="DISCARDED">Discarded</SelectItem>
+                                            <SelectItem value="OUT_OF_ORDER">Out of Order</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <FormMessage />
@@ -431,7 +499,7 @@ export function ItemForm({ initialData }: ItemFormProps) {
                                         <FormLabel>Is this a gift?</FormLabel>
                                         <FormDescription>Check if you received this item as a gift.</FormDescription>
                                     </div>
-                                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} disabled={isSubmitting} /></FormControl>
                                 </FormItem>
                             )} />
                         </CardContent>
@@ -440,10 +508,59 @@ export function ItemForm({ initialData }: ItemFormProps) {
             </div>
 
             <div className="flex items-center justify-center gap-2 md:hidden">
-              <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
-              <Button type="submit">{isEditing ? "Save Changes" : "Add Item"}</Button>
+              <Button type="button" variant="outline" onClick={() => router.back()} disabled={isSubmitting}>Cancel</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Saving..." : isEditing ? "Save Changes" : "Add Item"}
+              </Button>
             </div>
         </form>
     </Form>
   )
+}
+
+function buildPayload(values: z.infer<typeof formSchema>): InventoryItemPayload {
+  return {
+    name: values.name.trim(),
+    description: normalizeOptional(values.description),
+    quantity: values.quantity,
+    price: values.price,
+    category: normalizeLabel(values.category) ?? "",
+    subCategory: normalizeLabel(values.subCategory),
+    purchaseDate: formatDate(values.purchaseDate),
+    expiryDate: formatDate(values.expiryDate),
+    warrantyExpiryDate: formatDate(values.warrantyExpiryDate),
+    ownerInformation: normalizeOptional(values.ownerInformation),
+    isGift: values.isGift,
+    status: values.status,
+    tags: values.tags.map((tag) => tag.trim()).filter(Boolean),
+    imageUrl: undefined,
+    location: normalizeOptional(values.location),
+    sharedWith: undefined,
+  };
+}
+
+function normalizeLabel(value?: string): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  return value
+    .trim()
+    .split(/\s+/)
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function normalizeOptional(value?: string): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function formatDate(value?: Date): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  return value.toISOString().split("T")[0];
 }

@@ -1,14 +1,8 @@
-"use client"
+"use client";
 
-import { Pie, PieChart, ResponsiveContainer, Cell } from "recharts"
+import { useMemo } from "react";
+import { Pie, PieChart, ResponsiveContainer, Cell } from "recharts";
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card"
 import {
   ChartConfig,
   ChartContainer,
@@ -16,62 +10,61 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@/components/ui/chart"
+} from "@/components/ui/chart";
+import type { InventoryItem } from "@/lib/types";
 
-const chartData = [
-  { name: "Electronics", value: 3, fill: "var(--color-electronics)" },
-  { name: "Apparel", value: 2, fill: "var(--color-apparel)" },
-  { name: "Accessories", value: 1, fill: "var(--color-accessories)" },
-  { name: "Books", value: 1, fill: "var(--color-books)" },
-  { name: "Hobbies", value: 1, fill: "var(--color-hobbies)" },
-]
+const COLORS = [
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
+  "hsl(var(--chart-6))",
+];
 
-const chartConfig = {
-  value: {
-    label: "Items",
-  },
-  electronics: {
-    label: "Electronics",
-    color: "hsl(var(--chart-1))",
-  },
-  apparel: {
-    label: "Apparel",
-    color: "hsl(var(--chart-2))",
-  },
-  accessories: {
-    label: "Accessories",
-    color: "hsl(var(--chart-3))",
-  },
-  books: {
-    label: "Books",
-    color: "hsl(var(--chart-4))",
-  },
-  hobbies: {
-    label: "Hobbies",
-    color: "hsl(var(--chart-5))",
-  },
-} satisfies ChartConfig
+interface CategoryPieChartProps {
+  items: InventoryItem[];
+}
 
-export function CategoryPieChart() {
+export function CategoryPieChart({ items }: CategoryPieChartProps) {
+  const { data, config } = useMemo(() => {
+    const counts = items.reduce((acc, item) => {
+      const category = item.category ?? "Uncategorized";
+      acc[category] = (acc[category] ?? 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    const entries = Object.entries(counts);
+    const chartData = entries.map(([name, value], index) => ({
+      name,
+      value,
+      fill: COLORS[index % COLORS.length],
+    }));
+
+    const chartConfig: ChartConfig = {
+      value: { label: "Items" },
+    };
+    chartData.forEach((entry, index) => {
+      const key = entry.name.toLowerCase().replace(/\s+/g, "_");
+      chartConfig[key] = { label: entry.name, color: COLORS[index % COLORS.length] };
+    });
+
+    return { data: chartData, config: chartConfig };
+  }, [items]);
+
   return (
-    <ChartContainer
-      config={chartConfig}
-      className="mx-auto aspect-square h-[250px]"
-    >
+    <ChartContainer config={config} className="mx-auto aspect-square h-[250px]">
       <ResponsiveContainer>
         <PieChart>
-          <ChartTooltip
-            cursor={false}
-            content={<ChartTooltipContent hideLabel />}
-          />
+          <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
           <Pie
-            data={chartData}
+            data={data}
             dataKey="value"
             nameKey="name"
             innerRadius={60}
             strokeWidth={5}
           >
-             {chartData.map((entry, index) => (
+            {data.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={entry.fill} />
             ))}
           </Pie>
@@ -82,5 +75,5 @@ export function CategoryPieChart() {
         </PieChart>
       </ResponsiveContainer>
     </ChartContainer>
-  )
+  );
 }

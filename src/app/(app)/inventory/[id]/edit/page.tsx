@@ -1,44 +1,114 @@
+"use client";
+
 import { ItemForm } from "@/components/inventory/item-form";
-import { mockInventory, mockSharedInventory } from "@/lib/data";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import {
+  fetchInventoryItem,
+} from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { mapApiItem } from "@/lib/inventory";
 import type { InventoryItem } from "@/lib/types";
-import type { Metadata } from 'next';
+import { Loader2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
-export async function generateStaticParams() {
-  const allItems = [...mockInventory, ...mockSharedInventory];
-  return allItems.map((item) => ({
-    id: item.id.toString(),
-  }));
+interface EditItemPageProps {
+  params: { id: string };
 }
 
-async function getItem(id: string): Promise<InventoryItem | undefined> {
-  const allItems = [...mockInventory, ...mockSharedInventory];
-  // In a real app, you would fetch this from your API/database
-  return allItems.find(item => item.id === id);
-}
+export default function EditItemPage({ params }: EditItemPageProps) {
+  const { token, isAuthenticated, isLoading: authLoading, login, user } = useAuth();
+  const { toast } = useToast();
+  const [item, setItem] = useState<InventoryItem | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const item = await getItem(params.id);
-  return {
-    title: `Edit: ${item?.name || 'Item'} - Personal Inventory Keeper`,
-  };
-}
+  const loadItem = useCallback(async () => {
+    if (!token) {
+      return;
+    }
+    setHasLoaded(false);
+    setIsLoading(true);
+    try {
+      const data = await fetchInventoryItem(token, params.id);
+      setItem(mapApiItem(data));
+    } catch (err) {
+      console.error(err);
+      const message = err instanceof Error ? err.message : "Failed to load item.";
+      toast({
+        variant: "destructive",
+        title: "Unable to load item",
+        description: message,
+      });
+    } finally {
+      setHasLoaded(true);
+      setIsLoading(false);
+    }
+  }, [token, params.id, toast]);
 
-export default async function EditItemPage({ params }: { params: { id: string } }) {
-  const item = await getItem(params.id);
+  useEffect(() => {
+    if (token && isAuthenticated) {
+      void loadItem();
+    }
+  }, [token, isAuthenticated, loadItem]);
 
-  if (!item) {
-    return <div>Item not found</div>;
-  }
-  
-  // Prevent editing of shared items
-  if ('sharedBy' in item) {
+  if (authLoading || isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center text-center gap-4 p-4">
-        <h1 className="text-2xl font-bold">Cannot Edit Shared Item</h1>
-        <p>You do not have permission to edit an item that was shared with you.</p>
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
-  return <ItemForm initialData={item} />;
+  if (!isAuthenticated || !token) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center text-center">
+        <div className="space-y-4">
+          <h2 className="text-2xl font-semibold">Sign in required</h2>
+          <p className="text-muted-foreground">
+            Please sign in to edit this inventory item.
+          </p>
+          <Button type="button" onClick={() => void login()}>
+            Go to login
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasLoaded) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (hasLoaded && !item) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center text-center">
+        <div className="space-y-2">
+          <h2 className="text-2xl font-semibold">Item not found</h2>
+          <p className="text-muted-foreground">
+            This item does not exist or you do not have permission to edit it.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (item && user?.id !== item.userId) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center text-center">
+        <div className="space-y-2">
+          <h2 className="text-2xl font-semibold">Owner access only</h2>
+          <p className="text-muted-foreground">
+            This item was shared with you for viewing, but only the owner can edit it.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <ItemForm initialData={item!} />;
 }

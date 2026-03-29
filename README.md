@@ -30,7 +30,7 @@ You need to have Node.js and npm (or yarn) installed on your machine. You can do
 
 ## Development
 
-To run the application in development mode, use the following command. This will start a local development server, usually on `http://localhost:3000`.
+To run the application in development mode, use the following command. This will start a local development server on `http://localhost:9002`.
 
 ```bash
 npm run dev
@@ -38,9 +38,31 @@ npm run dev
 
 The application will automatically reload if you change any of the source files.
 
+### Environment Variables
+
+Create a `.env.local` file in the `ui` directory with the following variables so that the UI can talk to the backend and Casdoor:
+
+```
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8082/api/v1
+NEXT_PUBLIC_OIDC_ISSUER=https://auth.waquarshamsi.com
+NEXT_PUBLIC_OIDC_DISCOVERY_URL=https://auth.waquarshamsi.com/.well-known/inventory-ui/openid-configuration
+NEXT_PUBLIC_OIDC_CLIENT_ID=inventory-ui
+NEXT_PUBLIC_OIDC_REDIRECT_URI=https://inventory.waquarshamsi.com/auth/callback
+NEXT_PUBLIC_OIDC_POST_LOGOUT_REDIRECT_URI=https://inventory.waquarshamsi.com/
+NEXT_PUBLIC_OIDC_ACCOUNT_URL=https://auth.waquarshamsi.com/account
+```
+
+- `NEXT_PUBLIC_API_BASE_URL` should point to the backend gateway (the Docker Compose setup exposes it on port `8082`).
+- `NEXT_PUBLIC_OIDC_ISSUER` should match the issuer configured in Casdoor.
+- `NEXT_PUBLIC_OIDC_DISCOVERY_URL` should point to the Casdoor discovery document for the UI client.
+- `NEXT_PUBLIC_OIDC_CLIENT_ID` should match the Casdoor client configured for the UI.
+- `NEXT_PUBLIC_OIDC_REDIRECT_URI` must match the exact callback URL registered in Casdoor.
+- `NEXT_PUBLIC_OIDC_POST_LOGOUT_REDIRECT_URI` controls where users land after logging out.
+- `NEXT_PUBLIC_OIDC_ACCOUNT_URL` is optional, but it lets the settings page link directly to the Casdoor account console.
+
 ## Building for Production
 
-This project is configured to be exported as a static website, which can be hosted on any static file server.
+The app now runs as a Next.js server build so that OIDC authentication, protected routes, and dynamic inventory pages work correctly.
 
 To build the application for production, run:
 
@@ -48,23 +70,32 @@ To build the application for production, run:
 npm run build
 ```
 
-This command will create an `out` directory in the project root, containing all the static HTML, CSS, and JavaScript files for your application.
+This command will create the standard Next.js production output (including the standalone server bundle configured in `next.config.ts`).
 
-### Serving the Static Site
+### Running the Production Build
 
-After building, you can serve the contents of the `out` directory with any static file server. A simple way to do this is using the `serve` package:
+After building, start the Next.js server with:
 
-1.  **Install `serve` globally (if you haven't already):**
-    ```bash
-    npm install -g serve
-    ```
+```bash
+npm run start
+```
 
-2.  **Serve the `out` directory:**
-    ```bash
-    serve out
-    ```
+## Authentication Flow
 
-Your application will be available at the local address provided by the `serve` command.
+The UI now relies on Casdoor (OIDC) for authentication. When the `AuthProvider` detects an unauthenticated session it redirects users to the Casdoor login page. Successful authentication stores access tokens in browser session storage and the UI attaches that token to every request it makes to the backend.
+
+## Notes
+
+- The deployment uses two separate OIDC clients: one public client for the browser UI, and one confidential client for the backend.
+- The UI client is public because browser apps cannot safely store a client secret. It relies on PKCE (Proof Key for Code Exchange), which adds a per-login one-time verifier to prevent intercepted auth codes from being reused.
+- The backend client is confidential because it runs server-side and can securely store a secret, enabling stronger trust for server-to-server interactions when needed.
+
+## Backend Integration
+
+- All inventory data is fetched from the backend API exposed at `/api/v1`.
+- Creating, editing, and deleting inventory items now call the real REST endpoints rather than manipulating mock data.
+- The dashboard recalculates insights from live data and the charts automatically update as inventory changes.
+- Sharing access is persisted through the backend and the `/shared` page now lists items other users have shared with the signed-in account.
 
 ## Future Features
 

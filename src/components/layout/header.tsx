@@ -14,7 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -52,14 +52,12 @@ const mockNotifications = [
 
 export function Header() {
   const pathname = usePathname();
-  const { logout } = useAuth();
-  const router = useRouter();
+  const { logout, user } = useAuth();
   const { setTheme } = useTheme()
 
 
   const handleLogout = () => {
-    logout();
-    router.push("/login");
+    void logout();
   };
 
   // Create a user-friendly breadcrumb path
@@ -182,12 +180,11 @@ export function Header() {
             className="overflow-hidden rounded-full"
           >
             <Image
-              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=2070&auto=format&fit=crop"
+              src={`https://avatars.dicebear.com/api/initials/${encodeURIComponent(user?.username ?? "User")}.svg`}
               width={36}
               height={36}
               alt="Avatar"
               className="object-cover"
-              data-ai-hint="man avatar"
             />
           </Button>
         </DropdownMenuTrigger>

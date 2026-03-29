@@ -6,16 +6,16 @@ import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isLoggedIn, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && !isLoggedIn) {
+    if (!isLoading && !isAuthenticated) {
       router.replace('/login');
     }
-  }, [isLoggedIn, isLoading, router]);
+  }, [isAuthenticated, isLoading, router]);
 
-  if (isLoading || !isLoggedIn) {
+  if (isLoading || !isAuthenticated) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
